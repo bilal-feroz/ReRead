@@ -1,0 +1,58 @@
+.coverage {
+  position: relative;
+  width: 100%;
+  min-height: 92px;
+}
+
+.name {
+  padding-bottom: 8px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-2);
+}
+
+.coverage svg {
+  display: block;
+  overflow: visible;
+}
+
+.thread {
+  stroke: var(--line-strong);
+}
+
+.exon {
+  fill: #b3b5b4;
+}
+
+.covered {
+  fill: var(--ink);
+}
+
+.marks {
+  position: relative;
+  height: 40px;
+}
+
+.marks button {
+  position: absolute;
+  top: 2px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 20px;
+  margin-left: -12px;
+  border-radius: 4px;
+}
+
+.label {
+  position: absolute;
+  top: 21px;
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.label[data-end] {
+  transform: translateX(calc(-100% + 8px));
+}

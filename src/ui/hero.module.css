@@ -1,0 +1,142 @@
+.hero {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  align-items: center;
+  min-height: max(100svh, 760px);
+  padding: 88px var(--edge) 40px;
+  pointer-events: none;
+}
+
+.words {
+  display: grid;
+  gap: 24px;
+  width: min(100%, 500px);
+}
+
+.words > * {
+  pointer-events: auto;
+}
+
+.title {
+  max-width: 11.5em;
+  font-size: 54px;
+  line-height: 56px;
+  letter-spacing: -0.03em;
+}
+
+.lede {
+  max-width: 46ch;
+  font-size: 18px;
+  line-height: 28px;
+  color: var(--ink-2);
+}
+
+.examples h2 {
+  margin-bottom: 4px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.examples button {
+  display: grid;
+  grid-template-columns: 156px 36px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding: 0 8px;
+  margin-left: -8px;
+  border-radius: 6px;
+  font-size: 15px;
+  line-height: 28px;
+  text-align: left;
+  transition: background-color var(--quick) var(--ease);
+}
+
+.examples button:hover {
+  background: rgb(27 28 29 / 0.07);
+}
+
+.name {
+  font-weight: 500;
+}
+
+.moves {
+  display: flex;
+  gap: 6px;
+}
+
+.raw {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.story {
+  color: var(--ink-2);
+}
+
+@media (max-height: 840px) and (min-width: 1121px) {
+  .hero {
+    min-height: max(100svh, 640px);
+    padding: 76px var(--edge) 20px;
+  }
+
+  .words {
+    gap: 18px;
+  }
+
+  .title {
+    font-size: 46px;
+    line-height: 48px;
+  }
+
+  .lede {
+    font-size: 17px;
+    line-height: 25px;
+  }
+
+  .examples button {
+    line-height: 26px;
+  }
+}
+
+@media (max-width: 1120px) {
+  .hero {
+    min-height: 0;
+    padding: 8px var(--edge) 48px;
+  }
+
+  .words {
+    width: min(100%, 620px);
+  }
+
+  .title {
+    font-size: 40px;
+    line-height: 42px;
+  }
+
+  .lede {
+    font-size: 17px;
+    line-height: 26px;
+  }
+}
+
+@media (max-width: 480px) {
+  .title {
+    font-size: 36px;
+    line-height: 38px;
+  }
+
+  .examples button {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 12px;
+    padding-block: 8px;
+    line-height: 22px;
+  }
+
+  .story {
+    grid-row: 2;
+  }
+}

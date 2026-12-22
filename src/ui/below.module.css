@@ -1,0 +1,58 @@
+/* What follows the start page: a white sheet that slides over the molecule. */
+
+.below {
+  position: relative;
+  z-index: 2;
+  background: var(--sheet);
+}
+
+.section {
+  padding: 104px var(--edge);
+  scroll-margin-top: 0;
+}
+
+.section + .section {
+  border-top: 1px solid var(--line);
+}
+
+.title {
+  font-size: 40px;
+  line-height: 44px;
+  letter-spacing: -0.024em;
+}
+
+.text {
+  max-width: 62ch;
+  font-size: 17px;
+  line-height: 27px;
+  color: var(--ink-2);
+}
+
+.link {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.link:hover {
+  text-decoration-color: currentcolor;
+}
+
+@media (max-width: 1120px) {
+  .section {
+    padding-block: 72px;
+  }
+}
+
+@media (max-width: 480px) {
+  .section {
+    padding-block: 56px;
+  }
+
+  .title {
+    font-size: 32px;
+    line-height: 36px;
+  }
+}

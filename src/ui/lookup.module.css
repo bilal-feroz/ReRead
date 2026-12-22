@@ -1,0 +1,211 @@
+.lookup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0;
+  width: 100%;
+  background: var(--sheet-raised);
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  padding: 0;
+  transition: border-color var(--quick) var(--ease);
+}
+
+.lookup:focus-within {
+  border-color: var(--ink);
+}
+
+.field {
+  grid-column: 1 / -1;
+  display: grid;
+  padding: 12px 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.label {
+  display: block;
+  padding: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-3);
+}
+
+.text {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  max-height: 148px;
+  padding: 4px 0 8px;
+  border: 0;
+  background: none;
+  resize: none;
+  field-sizing: content;
+  font-family: var(--mono);
+  font-size: 20px;
+  line-height: 28px;
+  overflow-wrap: anywhere;
+}
+
+.text:focus {
+  outline: none;
+}
+
+.text::placeholder {
+  color: #85898b;
+}
+
+.date {
+  display: grid;
+  gap: 0;
+  padding: 8px 16px 12px;
+  min-width: 0;
+}
+
+.selects {
+  display: flex;
+  gap: 4px;
+  margin-left: -6px;
+}
+
+.selects select {
+  appearance: none;
+  height: 32px;
+  padding: 0 24px 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%235c6062' stroke-width='1.5'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E")
+    no-repeat right 8px center;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background-color var(--quick) var(--ease);
+}
+
+.selects select:hover:not(:disabled) {
+  background-color: var(--sheet-inset);
+}
+
+.selects select:disabled {
+  display: none;
+}
+
+.ask {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: end;
+  height: 44px;
+  margin: 0 12px 12px 0;
+  padding: 0 16px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--sheet-raised);
+  font-size: 16px;
+  font-weight: 500;
+  transition:
+    background-color var(--quick) var(--ease),
+    transform var(--quick) var(--ease);
+}
+
+.ask:hover {
+  background: #35383a;
+}
+
+.ask:active {
+  transform: scale(0.98);
+}
+
+.ask:disabled {
+  background: #777b7d;
+  cursor: default;
+}
+
+.hint {
+  grid-column: 1 / -1;
+  padding: 8px 16px;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 13px 13px;
+  background: var(--sheet);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-2);
+}
+
+.hint[data-bad] {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+/* The same field, folded into the page header while a reading is open. */
+.lookup[data-compact] {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  border-radius: 10px;
+  border-color: var(--line);
+}
+
+.lookup[data-compact]:focus-within {
+  border-color: var(--ink);
+}
+
+.lookup[data-compact] .field {
+  grid-column: auto;
+  padding: 0 0 0 12px;
+  border: 0;
+}
+
+.lookup[data-compact] .text {
+  min-height: 38px;
+  max-height: 38px;
+  padding: 7px 0;
+  font-size: 15px;
+  line-height: 24px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.lookup[data-compact] .date {
+  padding: 0 4px 0 12px;
+}
+
+.lookup[data-compact] .selects select {
+  height: 28px;
+  font-size: 15px;
+}
+
+.lookup[data-compact] .ask {
+  height: 30px;
+  margin: 0 4px 0 0;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 15px;
+  align-self: center;
+}
+
+.lookup[data-compact] .hint {
+  display: none;
+}
+
+.lookup[data-compact]:has(.hint[data-bad]) .hint {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 8px;
+  display: block;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--sheet-raised);
+}
+
+/* On a phone the name needs the room; the date is set on the timeline. */
+@media (max-width: 640px) {
+  .lookup[data-compact] .date {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .ask {
+    margin-right: 8px;
+    padding: 0 12px;
+  }
+}

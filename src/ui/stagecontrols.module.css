@@ -1,0 +1,47 @@
+.controls {
+  position: absolute;
+  z-index: 4;
+  right: calc(var(--sheet-width) + 56px);
+  top: 20px;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.single {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 9px;
+  background: rgb(27 28 29 / 0.08);
+  font-size: 14px;
+  color: var(--ink-2);
+  transition:
+    background-color var(--quick) var(--ease),
+    color var(--quick) var(--ease);
+}
+
+.single:hover {
+  color: var(--ink);
+}
+
+.single[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--sheet-raised);
+}
+
+/* Beside the search box there is room for them only on wide windows. */
+@media (max-width: 1400px) {
+  .controls {
+    top: 72px;
+  }
+}
+
+@media (max-width: 1120px) {
+  .controls {
+    right: 12px;
+    left: 12px;
+    top: 12px;
+    justify-content: space-between;
+  }
+}

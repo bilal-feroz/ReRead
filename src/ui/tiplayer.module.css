@@ -1,0 +1,23 @@
+.tip {
+  position: fixed;
+  z-index: 20;
+  max-width: 264px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: #d9dad8;
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  translate: -50% calc(-100% - 8px);
+}
+
+.tip[data-below] {
+  translate: -50% 8px;
+}
+
+.tip p:first-child {
+  color: #fff;
+  font-weight: 500;
+}

@@ -1,0 +1,76 @@
+.chip {
+  display: inline-block;
+  flex: none;
+  background: var(--band);
+  border: 1.5px solid var(--band-edge);
+  border-radius: 2px;
+}
+
+.chip[data-band="benign"] {
+  border-radius: 50%;
+}
+
+.chip[data-band="none"],
+.chip[data-band="other"] {
+  border-style: dotted;
+}
+
+.struck {
+  position: relative;
+  text-decoration: none;
+}
+
+.struck::after {
+  content: "";
+  position: absolute;
+  left: -0.12em;
+  right: -0.12em;
+  top: 54%;
+  height: max(1.5px, 0.055em);
+  background: currentcolor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 480ms var(--ease);
+}
+
+.struck[data-drawn]::after {
+  transform: scaleX(1);
+}
+
+.caret {
+  display: block;
+  overflow: visible;
+}
+
+.stet {
+  background-image: radial-gradient(circle, currentcolor 1.1px, transparent 1.4px);
+  background-size: 7px 4px;
+  background-repeat: repeat-x;
+  background-position: 0 100%;
+  padding-bottom: 7px;
+}
+
+.wordmark {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  padding-left: 17px;
+  font-size: 22px;
+  line-height: 32px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.insert {
+  position: absolute;
+  left: 0;
+  top: -5px;
+  display: grid;
+  justify-items: center;
+  font-size: 15px;
+  line-height: 18px;
+}
+
+.insert > svg {
+  margin-top: 5px;
+}

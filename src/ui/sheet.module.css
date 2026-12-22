@@ -1,0 +1,230 @@
+/* One white sheet, one column. Sections are parted by hairlines, never boxed. */
+
+.sheet {
+  --pad: 28px;
+  grid-column: 2;
+  position: relative;
+  z-index: 2;
+  align-self: start;
+  min-height: calc(100svh - 32px);
+  margin: 16px 16px 16px 16px;
+  border-radius: 18px;
+  background: var(--sheet);
+  box-shadow: 0 0 0 1px rgb(27 28 29 / 0.05);
+}
+
+.provenance {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px var(--pad);
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-3);
+}
+
+.provenance button {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.provenance button:hover {
+  text-decoration-color: currentcolor;
+}
+
+.section {
+  padding: 28px var(--pad) 32px;
+}
+
+.section + .section {
+  border-top: 1px solid var(--line);
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.head h2 {
+  font-size: 22px;
+  line-height: 28px;
+  letter-spacing: -0.012em;
+}
+
+.head span {
+  font-size: 14px;
+  color: var(--ink-3);
+}
+
+.section[data-state="waiting"] h2,
+.section[data-state="working"] h2 {
+  color: var(--ink-3);
+}
+
+.body {
+  display: grid;
+  gap: 24px;
+  padding-top: 8px;
+  animation: settle var(--enter) var(--ease);
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.lede {
+  font-size: 17px;
+  line-height: 26px;
+  color: var(--ink-2);
+}
+
+.pending {
+  padding-top: 4px;
+  font-size: 15px;
+  line-height: 24px;
+  color: var(--ink-3);
+}
+
+.section[data-state="working"] .pending {
+  color: var(--ink-2);
+}
+
+.failed {
+  display: grid;
+  gap: 16px;
+  padding-top: 8px;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--ink-2);
+}
+
+.again {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  height: 36px;
+  padding: 0 14px 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--sheet-raised);
+  font-size: 15px;
+  color: var(--ink);
+  transition: border-color var(--quick) var(--ease);
+}
+
+.again:hover {
+  border-color: var(--ink);
+}
+
+.choices {
+  border-bottom: 1px solid var(--line);
+}
+
+.choices button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+
+.choices button:hover {
+  background: var(--sheet-inset);
+}
+
+.choices svg {
+  color: var(--ink-3);
+}
+
+.choice {
+  display: grid;
+  font-size: 15px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+
+.choice span:last-child {
+  font-size: 14px;
+  color: var(--ink-3);
+}
+
+.examples {
+  font-size: 15px;
+  line-height: 24px;
+}
+
+.examples p {
+  color: var(--ink-3);
+}
+
+.examples button {
+  font-family: var(--mono);
+  line-height: 28px;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+
+.examples button:hover {
+  text-decoration-color: currentcolor;
+}
+
+.ending {
+  display: grid;
+  gap: 16px;
+  padding: 24px var(--pad) 28px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--ink-3);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  font-size: 15px;
+  line-height: 28px;
+  color: var(--ink);
+}
+
+.actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.actions button:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 1360px) {
+  .sheet {
+    --pad: 20px;
+  }
+}
+
+@media (max-width: 1120px) {
+  .sheet {
+    align-self: stretch;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    border-radius: 0;
+  }
+}

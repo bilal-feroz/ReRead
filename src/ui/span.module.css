@@ -1,0 +1,90 @@
+.span {
+  position: absolute;
+  height: 0;
+  margin: 0;
+}
+
+.line,
+.exon,
+.bracket,
+.covered,
+.covered > div,
+.size,
+.names {
+  position: absolute;
+}
+
+.line {
+  left: 0;
+  right: 0;
+  top: -1px;
+  height: 2px;
+  background: #a9acad;
+}
+
+.exon {
+  top: -12px;
+  height: 24px;
+  border-radius: 3px;
+  background: var(--sheet-raised);
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+
+.exon[data-coding] {
+  top: -32px;
+  height: 64px;
+}
+
+/* The same gene once more in the colour of the reading, cut to the stretch that changed. */
+.covered {
+  top: -40px;
+  height: 80px;
+  overflow: hidden;
+}
+
+.covered > div {
+  top: 40px;
+}
+
+.covered .line {
+  background: var(--band-edge);
+}
+
+.covered .exon {
+  background: var(--band);
+  box-shadow: 0 0 0 1px var(--band-edge);
+}
+
+.bracket {
+  top: -56px;
+  height: 8px;
+  border: 1.5px solid var(--ink);
+  border-bottom: 0;
+}
+
+.size,
+.names {
+  width: max-content;
+  font-size: 15px;
+  line-height: 24px;
+}
+
+.size {
+  bottom: 64px;
+  font-weight: 500;
+}
+
+.names {
+  top: 48px;
+  color: var(--ink-2);
+}
+
+.size[data-side="middle"],
+.names[data-side="middle"] {
+  translate: -50% 0;
+}
+
+.size[data-side="end"],
+.names[data-side="end"] {
+  translate: -100% 0;
+}

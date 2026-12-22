@@ -1,0 +1,791 @@
+/* Panels share one voice: 14 px text, hairlines, tabular figures. Colour only where there is evidence. */
+
+.panel {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.caption {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+
+.quiet {
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.key {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-3);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink-3);
+}
+
+.whole {
+  white-space: nowrap;
+}
+
+.fresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-right: 10px;
+  color: var(--ink);
+}
+
+.flag {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--sheet-raised);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.more {
+  justify-self: start;
+  margin-left: -8px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 28px;
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+  transition: background-color var(--quick) var(--ease);
+}
+
+.more:hover {
+  background: var(--sheet-inset);
+  color: var(--ink);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  justify-self: start;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-2);
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  height: 36px;
+  padding: 0 14px 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--sheet-raised);
+  font-size: 15px;
+  transition: border-color var(--quick) var(--ease);
+}
+
+.action:hover {
+  border-color: var(--ink);
+}
+
+/* -- Drawings -------------------------------------------------------------- */
+
+.rule {
+  stroke: var(--line-strong);
+}
+
+.hit {
+  fill: transparent;
+}
+
+.strong,
+.faint {
+  font-size: 13px;
+  fill: var(--ink);
+}
+
+.faint {
+  fill: var(--ink-3);
+}
+
+.pointer {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.exon rect:not(.hit) {
+  fill: #a9acad;
+}
+
+.exon[data-here] rect:not(.hit) {
+  fill: var(--ink);
+}
+
+.exon:hover rect:not(.hit) {
+  fill: var(--ink-2);
+}
+
+.chain {
+  fill: #cbcdcc;
+}
+
+.part {
+  fill: #a9acad;
+  stroke: var(--sheet);
+  stroke-width: 1;
+}
+
+.part[data-here] {
+  fill: var(--ink-2);
+}
+
+.part:hover {
+  fill: var(--ink-3);
+}
+
+.lost rect {
+  fill: var(--sheet);
+  opacity: 0.82;
+}
+
+.lost line {
+  stroke: var(--ink-3);
+  stroke-dasharray: 2 4;
+}
+
+.needle {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+/* -- Splice site ----------------------------------------------------------- */
+
+.splice {
+  display: grid;
+  gap: 4px;
+  justify-self: start;
+  max-width: 100%;
+}
+
+.cells {
+  display: flex;
+  padding-top: 24px;
+}
+
+.cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 32px;
+  font-family: var(--mono);
+  font-size: 17px;
+  color: var(--ink-3);
+}
+
+.cell[data-exon] {
+  background: var(--sheet-inset);
+  color: var(--ink);
+}
+
+.cell[data-mark] {
+  color: var(--ink);
+  border-block: 1.5px solid var(--ink);
+}
+
+.cell[data-mark]:not([data-mark] + [data-mark]) {
+  border-left: 1.5px solid var(--ink);
+}
+
+.cell[data-mark] + [data-mark] {
+  border-right: 1.5px solid var(--ink);
+}
+
+.cell[data-changed] > span {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+
+.cell b {
+  position: absolute;
+  bottom: 100%;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink-3);
+}
+
+@media (max-width: 480px) {
+  .cell {
+    width: 19px;
+  }
+}
+
+/* -- One codon -------------------------------------------------------------- */
+
+.codon {
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+}
+
+.side {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 0 8px;
+}
+
+.side + .side {
+  border-left: 1px solid var(--line);
+}
+
+.triplet {
+  display: flex;
+  gap: 6px;
+  height: 48px;
+  font-family: var(--mono);
+  font-size: 28px;
+  line-height: 32px;
+}
+
+.triplet[data-struck] {
+  color: var(--ink-2);
+}
+
+.inserted {
+  display: grid;
+  justify-items: center;
+}
+
+.inserted b {
+  font-weight: 700;
+}
+
+.inserted svg {
+  margin-top: 3px;
+}
+
+.acidDrawing {
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.acidDrawing line {
+  stroke: var(--ink);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+}
+
+.acidDrawing line[data-chain] {
+  stroke: #9da1a2;
+}
+
+.acidDrawing text {
+  font-size: 15px;
+  fill: var(--ink);
+}
+
+.acidDrawing text[data-chain] {
+  fill: #85898b;
+}
+
+.small {
+  font-size: 10px;
+}
+
+.acid {
+  display: grid;
+  justify-items: center;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-3);
+}
+
+.acid b {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+/* -- Reading frame ---------------------------------------------------------- */
+
+.frame {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.codons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 3px;
+  height: 48px;
+  overflow: hidden;
+}
+
+.unit {
+  display: grid;
+  flex: 1 0 34px;
+  max-width: 44px;
+  height: 48px;
+  justify-items: center;
+  align-content: center;
+  border-radius: 4px;
+  background: var(--sheet-inset);
+}
+
+.unit[data-same] {
+  color: var(--ink-3);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.unit[data-stop] {
+  background: var(--ink);
+  color: var(--sheet-raised);
+}
+
+.triplets {
+  display: flex;
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.triplets [data-mark="add"] {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 2px;
+}
+
+.triplets [data-mark="cut"] {
+  color: var(--ink);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+
+.residue {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* -- Predictions ------------------------------------------------------------ */
+
+.predictions,
+.people,
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.predictions th,
+.people th,
+.table th {
+  padding: 0;
+  font-weight: 400;
+  text-align: left;
+}
+
+.predictions tbody th {
+  width: 112px;
+  height: 28px;
+}
+
+.predictions td:last-child {
+  width: 48px;
+  text-align: right;
+}
+
+.predictions .scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.track {
+  position: relative;
+  display: block;
+  height: 2px;
+  background: var(--line);
+}
+
+.unsure {
+  position: absolute;
+  top: -1px;
+  height: 4px;
+  border-radius: 1px;
+  background: #b4b7b7;
+}
+
+.at {
+  position: absolute;
+  top: 50%;
+  display: flex;
+  translate: -50% -50%;
+  border-radius: 3px;
+  box-shadow: 0 0 0 2px var(--sheet);
+  background: var(--sheet);
+}
+
+/* -- Who carries it ---------------------------------------------------------- */
+
+.people tbody th {
+  width: 180px;
+  height: 26px;
+}
+
+.people td:last-child {
+  width: 96px;
+  text-align: right;
+}
+
+.people i {
+  display: block;
+  height: 10px;
+  border-radius: 1px 4px 4px 1px;
+  background: #73787a;
+}
+
+.people tr:hover i {
+  background: var(--ink);
+}
+
+@media (max-width: 480px) {
+  .people tbody th {
+    width: 132px;
+    padding-block: 4px;
+  }
+}
+
+/* -- Next door ---------------------------------------------------------------- */
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink-2);
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend li span:last-child {
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.same {
+  display: grid;
+  gap: 4px;
+}
+
+.rows button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: calc(100% + 16px);
+  height: 32px;
+  margin: 0 -8px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 14px;
+  text-align: left;
+  transition: background-color var(--quick) var(--ease);
+}
+
+.rows button:hover {
+  background: var(--sheet-inset);
+}
+
+.rows .quiet {
+  margin-left: auto;
+}
+
+/* -- Tables ------------------------------------------------------------------- */
+
+.table td,
+.table tbody th {
+  padding: 7px 12px 7px 0;
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.table thead th {
+  padding: 0 12px 6px 0;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+.table td:last-child,
+.table thead th:last-child {
+  padding-right: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Never narrower than its longest word, or the word would run into the next column. */
+.reading {
+  display: grid;
+  grid-template-columns: auto minmax(min-content, 1fr);
+  gap: 8px;
+}
+
+.reading > span:first-child {
+  margin-top: 4px;
+}
+
+/* Two lines each: the reading, then when it was in force. */
+.periods tbody tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  border-top: 1px solid var(--line);
+  padding: 8px 0;
+}
+
+.periods tbody td {
+  padding: 0;
+  border: 0;
+}
+
+.periods tbody td:first-child {
+  grid-column: 1 / -1;
+}
+
+.periods tbody td:nth-child(2) {
+  padding-left: 20px;
+}
+
+.table .then {
+  width: 44px;
+}
+
+.table .then > span[data-band] {
+  margin-top: 4px;
+}
+
+/* -- Filings ------------------------------------------------------------------ */
+
+.filings {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 16px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.filings > .quiet {
+  grid-column: 1 / -1;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.filing {
+  display: flex;
+}
+
+.total {
+  font-size: 20px;
+  line-height: 20px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* -- Words -------------------------------------------------------------------- */
+
+.prose {
+  position: relative;
+  padding-left: 16px;
+  border-left: 2px solid var(--line-strong);
+  font-size: 15px;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+
+.prose[data-clipped] {
+  max-height: 264px;
+  overflow: hidden;
+  mask-image: linear-gradient(#000 74%, transparent);
+}
+
+.prose del {
+  color: var(--ink-3);
+  text-decoration-thickness: 1.25px;
+}
+
+.prose ins {
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  font-weight: 500;
+}
+
+.kept {
+  color: var(--ink-2);
+}
+
+.quotes {
+  display: grid;
+  gap: 16px;
+}
+
+.quotes p {
+  font-size: 15px;
+  line-height: 24px;
+}
+
+.quotes blockquote {
+  margin-top: 4px;
+  padding-left: 16px;
+  border-left: 2px solid var(--line-strong);
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--ink-2);
+}
+
+.quotes cite {
+  padding-left: 18px;
+  font-size: 13px;
+  font-style: normal;
+  color: var(--ink-3);
+}
+
+.rules li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.rules .quiet {
+  text-align: right;
+}
+
+.code {
+  display: block;
+  font-size: 13px;
+}
+
+.weight {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 18px;
+}
+
+.weight i {
+  width: 4px;
+  height: 14px;
+  border-radius: 1px;
+  background: var(--line);
+}
+
+.weight[data-side="harm"] i[data-on] {
+  background: var(--harm);
+}
+
+.weight[data-side="harmless"] i[data-on] {
+  background: var(--harmless);
+}
+
+.papers {
+  display: grid;
+}
+
+.papers li {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.papers p {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+/* -- Advice ------------------------------------------------------------------- */
+
+.cautions li {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.cautions li:last-child {
+  padding-bottom: 0;
+}
+
+.cautions h3 {
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.cautions p {
+  font-size: 15px;
+  line-height: 23px;
+  color: var(--ink-2);
+}
+
+.questions {
+  counter-reset: question;
+}
+
+.questions li {
+  position: relative;
+  padding: 10px 0 10px 32px;
+  border-top: 1px solid var(--line);
+  font-size: 16px;
+  line-height: 24px;
+  counter-increment: question;
+}
+
+.questions li::before {
+  content: counter(question);
+  position: absolute;
+  left: 0;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}

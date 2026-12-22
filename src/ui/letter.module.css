@@ -1,0 +1,22 @@
+.letter {
+  display: none;
+}
+
+@media print {
+  .letter {
+    display: grid;
+    gap: 12pt;
+    max-width: 150mm;
+    margin: 16mm auto 0;
+    font-size: 11.5pt;
+    line-height: 17pt;
+    color: #000;
+  }
+
+  .sign {
+    margin-top: 28pt;
+    padding-top: 6pt;
+    border-top: 0.6pt solid #000;
+    font-size: 9.5pt;
+  }
+}

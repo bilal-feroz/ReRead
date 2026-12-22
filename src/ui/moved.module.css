@@ -1,0 +1,128 @@
+.moved {
+  display: grid;
+  grid-template-columns: minmax(0, 432px) minmax(0, 1040px);
+  justify-content: space-between;
+  gap: 48px 72px;
+  align-items: center;
+}
+
+.words {
+  display: grid;
+  gap: 24px;
+  justify-items: start;
+}
+
+.fates {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.fates th,
+.fates td {
+  height: 36px;
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+  text-align: left;
+}
+
+.fates td,
+.fates thead th:not(:first-child) {
+  width: 84px;
+  text-align: right;
+}
+
+.fates thead th {
+  height: 28px;
+  font-size: 14px;
+  color: var(--ink-3);
+}
+
+.fates button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 35px;
+  text-align: left;
+}
+
+.fates tr[data-on] {
+  background: var(--sheet-inset);
+}
+
+.figure {
+  display: grid;
+  gap: 24px;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: repeat(50, minmax(0, 1fr));
+  gap: clamp(2px, 0.32vw, 5px);
+}
+
+.field i {
+  aspect-ratio: 1;
+  background: var(--uncertain);
+  border: 1px solid #83878a;
+  border-radius: 2px;
+  transition:
+    background-color 420ms var(--ease),
+    border-color 420ms var(--ease),
+    border-radius 420ms var(--ease),
+    opacity 240ms var(--ease);
+}
+
+.field[data-now] i[data-band="pathogenic"] {
+  background-color: var(--harm);
+  border-color: var(--harm);
+}
+
+.field[data-now] i[data-band="benign"] {
+  background-color: var(--harmless);
+  border-color: var(--harmless);
+  border-radius: 50%;
+}
+
+.field[data-now] i[data-band="conflicting"] {
+  background: var(--band);
+  border-color: var(--dispute);
+}
+
+.field[data-now] i[data-band="none"] {
+  background-color: transparent;
+  border-style: dotted;
+}
+
+/* Pointing at a row of the table leaves only its marks in full ink. */
+.field[data-only="uncertain"] i:not([data-band="uncertain"]),
+.field[data-only="conflicting"] i:not([data-band="conflicting"]),
+.field[data-only="benign"] i:not([data-band="benign"]),
+.field[data-only="pathogenic"] i:not([data-band="pathogenic"]),
+.field[data-only="none"] i:not([data-band="none"]) {
+  opacity: 0.22;
+  transition-delay: 0ms !important;
+}
+
+@media (max-width: 1120px) {
+  .moved {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .field {
+    grid-template-columns: repeat(25, minmax(0, 1fr));
+    gap: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .field i {
+    transition-delay: 0ms !important;
+  }
+}

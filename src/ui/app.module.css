@@ -1,0 +1,32 @@
+/* The verdict and the timeline stand still while the sheet scrolls. */
+.overlay {
+  position: fixed;
+  z-index: 2;
+  inset: 0 calc(var(--sheet-width) + 32px) 0 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 88px 32px 20px var(--edge);
+  pointer-events: none;
+}
+
+.overlay > :last-child:not(:first-child) {
+  pointer-events: auto;
+}
+
+@media (max-height: 840px) {
+  .overlay {
+    padding-top: 76px;
+    padding-bottom: 12px;
+  }
+}
+
+@media (max-width: 1120px) {
+  .overlay {
+    position: relative;
+    inset: auto;
+    z-index: 1;
+    padding: 24px var(--edge) 28px;
+  }
+}

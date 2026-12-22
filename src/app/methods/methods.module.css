@@ -1,0 +1,225 @@
+.page {
+  position: relative;
+  min-height: 100svh;
+  background: var(--sheet);
+}
+
+.main {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 680px);
+  grid-template-areas:
+    ". head"
+    "contents article";
+  column-gap: clamp(40px, 8vw, 128px);
+  padding: 144px var(--edge) 104px;
+}
+
+.head {
+  grid-area: head;
+  display: grid;
+  gap: 20px;
+  padding-bottom: 72px;
+}
+
+.head h1 {
+  font-size: 54px;
+  line-height: 56px;
+  letter-spacing: -0.03em;
+}
+
+.head p {
+  font-size: 21px;
+  line-height: 32px;
+  color: var(--ink-2);
+}
+
+.contents {
+  grid-area: contents;
+  position: sticky;
+  top: 32px;
+  align-self: start;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.contents a {
+  display: block;
+  padding: 6px 0;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+
+.contents a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+}
+
+.article {
+  grid-area: article;
+  display: grid;
+  gap: 64px;
+}
+
+.article section {
+  display: grid;
+  gap: 16px;
+  scroll-margin-top: 32px;
+}
+
+.article h2 {
+  font-size: 28px;
+  line-height: 36px;
+  letter-spacing: -0.016em;
+}
+
+.article p,
+.list {
+  font-size: 17px;
+  line-height: 28px;
+  color: var(--ink-2);
+}
+
+.cite {
+  margin-left: 1px;
+  font-size: 12px;
+  line-height: 0;
+  color: var(--ink-3);
+}
+
+.cite a {
+  text-decoration: none;
+}
+
+.cite a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.table {
+  width: 100%;
+  margin: 8px 0;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.table th,
+.table td {
+  padding: 9px 16px 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: baseline;
+}
+
+.table thead th {
+  padding-top: 0;
+  font-size: 14px;
+  color: var(--ink-3);
+}
+
+.table tbody th {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.table td {
+  color: var(--ink-2);
+}
+
+.table td:last-child {
+  padding-right: 0;
+}
+
+.results {
+  margin: 8px 0;
+  border-top: 1px solid var(--line);
+}
+
+.results div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.results dt {
+  font-size: 16px;
+  color: var(--ink-2);
+}
+
+.results dd {
+  font-size: 21px;
+  line-height: 28px;
+  font-variant-numeric: tabular-nums;
+}
+
+.list {
+  display: grid;
+  gap: 10px;
+  padding-left: 18px;
+  list-style: disc;
+}
+
+.list li::marker {
+  color: var(--ink-3);
+}
+
+.references {
+  display: grid;
+  gap: 10px;
+  padding-left: 30px;
+  list-style: decimal;
+  font-size: 15px;
+  line-height: 23px;
+  color: var(--ink-2);
+}
+
+.references li {
+  scroll-margin-top: 96px;
+}
+
+.references li::marker {
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.references li:target {
+  color: var(--ink);
+}
+
+@media (max-width: 1000px) {
+  .main {
+    grid-template-columns: minmax(0, 680px);
+    grid-template-areas: "head" "contents" "article";
+    padding-top: 104px;
+  }
+
+  .head {
+    padding-bottom: 32px;
+  }
+
+  .contents {
+    position: static;
+    padding-bottom: 56px;
+  }
+}
+
+@media (max-width: 480px) {
+  .head h1 {
+    font-size: 40px;
+    line-height: 44px;
+  }
+
+  .head p {
+    font-size: 18px;
+    line-height: 28px;
+  }
+
+  .table tbody th {
+    white-space: normal;
+  }
+}

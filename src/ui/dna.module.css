@@ -1,0 +1,210 @@
+/* -- On the stage ----------------------------------------------------------- */
+
+.where {
+  display: grid;
+  gap: 4px;
+  max-width: 620px;
+  font-size: 17px;
+  line-height: 24px;
+}
+
+.where > p:first-child {
+  max-width: 60ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.where h1 {
+  font-size: 48px;
+  line-height: 52px;
+  letter-spacing: -0.022em;
+}
+
+.lines {
+  padding-top: 4px;
+  color: var(--ink-2);
+}
+
+/* -- On the sheet ----------------------------------------------------------- */
+
+.found {
+  border-bottom: 1px solid var(--line);
+}
+
+.found li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+}
+
+/* The one on the molecule right now. */
+.found li[data-main]::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--pad) * -1);
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--ink);
+}
+
+.pick {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px 0;
+  text-align: left;
+}
+
+.pick > span:first-child {
+  margin-top: 5px;
+}
+
+.change {
+  display: grid;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.change > span:first-child {
+  font-size: 16px;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+
+.protein {
+  margin-left: 12px;
+  color: var(--ink-3);
+}
+
+.reading {
+  color: var(--ink-3);
+}
+
+.read {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--sheet-raised);
+  font-size: 15px;
+  transition: border-color var(--quick) var(--ease);
+}
+
+.read:hover {
+  border-color: var(--ink);
+}
+
+.letters {
+  font-size: 14px;
+  line-height: 24px;
+  overflow-x: auto;
+}
+
+.letters p {
+  display: flex;
+  gap: 12px;
+  white-space: nowrap;
+}
+
+.letters p[data-changed] {
+  padding-top: 18px;
+}
+
+.number,
+.folded {
+  color: var(--ink-3);
+}
+
+.number {
+  flex: none;
+  width: 84px;
+}
+
+.letters .folded {
+  padding-left: 96px;
+  font-family: var(--sans);
+}
+
+.mark {
+  position: relative;
+  padding: 0 1px;
+  margin: 0 -1px;
+  border-radius: 3px;
+  background: var(--uncertain);
+  box-shadow: inset 0 0 0 1px var(--band-edge);
+  font-weight: 700;
+  line-height: 20px;
+}
+
+.mark[data-band="pathogenic"],
+.mark[data-band="benign"] {
+  background: var(--band);
+  color: #fff;
+}
+
+.mark[data-band="conflicting"] {
+  background: var(--dispute);
+  color: #fff;
+}
+
+.was {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-weight: 400;
+  line-height: 18px;
+  color: var(--ink-2);
+}
+
+.open {
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+  font-size: 15px;
+  line-height: 23px;
+  color: var(--ink-2);
+}
+
+.genes {
+  font-size: 13px;
+  line-height: 22px;
+  color: var(--ink-3);
+  white-space: pre-wrap;
+}
+
+@media (max-height: 840px) and (min-width: 1121px) {
+  .where h1 {
+    font-size: 38px;
+    line-height: 42px;
+  }
+}
+
+@media (max-width: 1120px) {
+  .where h1 {
+    font-size: 36px;
+    line-height: 40px;
+  }
+}
+
+@media (max-width: 480px) {
+  .letters {
+    font-size: 12px;
+  }
+
+  .number {
+    width: 70px;
+  }
+
+  .letters .folded {
+    padding-left: 82px;
+  }
+}

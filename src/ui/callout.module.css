@@ -1,0 +1,80 @@
+.callout {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.leader {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: var(--drop, 40px);
+  background: var(--ink);
+}
+
+.leader::after {
+  content: "";
+  position: absolute;
+  left: -2px;
+  bottom: -2px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.note {
+  position: absolute;
+  left: 0;
+  bottom: 6px;
+  display: grid;
+  justify-items: center;
+  width: max-content;
+  translate: -50% 0;
+}
+
+.label {
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink-2);
+}
+
+.edit {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 28px;
+  line-height: 32px;
+}
+
+.before {
+  color: var(--ink-3);
+}
+
+.after {
+  display: grid;
+  justify-items: center;
+  animation: insert 460ms var(--ease) 220ms both;
+}
+
+.after b {
+  font-weight: 600;
+}
+
+.after svg {
+  margin-top: 2px;
+  margin-bottom: 4px;
+}
+
+@keyframes insert {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}

@@ -1,0 +1,27 @@
+.pair {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 9px;
+  background: rgb(27 28 29 / 0.08);
+}
+
+.pair button {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: 14px;
+  color: var(--ink-2);
+  transition:
+    background-color var(--quick) var(--ease),
+    color var(--quick) var(--ease);
+}
+
+.pair button:hover {
+  color: var(--ink);
+}
+
+.pair button[aria-pressed="true"] {
+  background: var(--sheet-raised);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgb(27 28 29 / 0.14);
+}

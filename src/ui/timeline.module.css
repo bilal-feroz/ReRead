@@ -1,0 +1,171 @@
+.timeline {
+  --bar: 14px;
+  position: relative;
+  width: 100%;
+  padding: 56px 0 28px;
+  user-select: none;
+}
+
+.head {
+  position: absolute;
+  right: -10px;
+  top: 0;
+}
+
+.timeline[data-late] .head {
+  right: auto;
+  left: -8px;
+}
+
+.replay {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px 0 8px;
+  border-radius: 6px;
+  font-size: 14px;
+  color: var(--ink-2);
+  transition: background-color var(--quick) var(--ease);
+}
+
+.replay:hover:not(:disabled) {
+  background: rgb(27 28 29 / 0.07);
+  color: var(--ink);
+}
+
+.replay:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.track {
+  position: relative;
+  height: var(--bar);
+  touch-action: none;
+  cursor: pointer;
+}
+
+/* A bigger target than the bar itself. */
+.track::before {
+  content: "";
+  position: absolute;
+  inset: -14px 0;
+}
+
+.period {
+  position: absolute;
+  top: 0;
+  height: var(--bar);
+  border: 1.5px solid var(--band-edge);
+  background: var(--band);
+  border-radius: 3px;
+}
+
+.period[data-band="conflicting"] {
+  background: repeating-linear-gradient(135deg, var(--dispute) 0 4px, var(--uncertain) 4px 8px);
+}
+
+.period[data-band="none"],
+.period[data-band="other"] {
+  border-style: dotted;
+}
+
+.period span {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.year {
+  position: absolute;
+  top: calc(100% + 8px);
+  padding-left: 5px;
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.year::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: -5px;
+  height: 12px;
+  width: 1px;
+  background: var(--line-strong);
+}
+
+.marker {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.marker[data-on] {
+  opacity: 1;
+}
+
+.handle {
+  position: absolute;
+  top: -30px;
+  bottom: -8px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+  cursor: grab;
+  outline-offset: 6px;
+}
+
+.handle::before {
+  content: "";
+  position: absolute;
+  inset: -4px -12px;
+}
+
+.handle[data-held] {
+  cursor: grabbing;
+}
+
+.tab {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  translate: -50% 0;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--sheet-raised);
+  font-size: 13px;
+  line-height: 24px;
+  white-space: nowrap;
+}
+
+.tab b {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.handle[data-side="end"] .tab {
+  left: auto;
+  right: 0;
+  translate: 0;
+  border-bottom-right-radius: 0;
+}
+
+.handle[data-side="start"] .tab {
+  left: 0;
+  translate: 0;
+  border-bottom-left-radius: 0;
+}
