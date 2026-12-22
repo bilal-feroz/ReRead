@@ -190,18 +190,22 @@ function AcidDrawing({ acid, tallest }: { acid: AminoAcid | null; tallest: numbe
 
 export function Frame({ panel }: { panel: Of<"frame"> }) {
   const { frame } = panel;
-  const { before, after, at, removed, added, firstCodon, residue, untilStop } = frame;
+  const { before, after, at, removed, added, firstCodon, residue, untilStop, swap } = frame;
   const stop = untilStop === null ? null : residue + untilStop;
+  // Where the code reads as usual again, if it does.
+  const again = swap && !swap.gained.includes("*") ? residue + swap.gained.length : Infinity;
   return (
     <figure className={styles.panel}>
       <Codons title="Usually" letters={before} first={firstCodon} marked={[at, at + removed]} mark="cut" same={() => true} />
-      <Codons title="With the change" letters={after} first={firstCodon} marked={[at, at + added]} mark="add" same={(number) => number < residue} />
+      <Codons title="With the change" letters={after} first={firstCodon} marked={[at, at + added]} mark="add" same={(number) => number < residue || number >= again} />
       <figcaption className={styles.key}>
-        {stop === null
-          ? `Starts at codon ${number(firstCodon)}`
-          : untilStop! > 8
-            ? `The new reading runs on for ${count(untilStop!, "codon")} until it meets a stop, at codon ${number(stop)}`
-            : `The new stop comes at codon ${number(stop)}`}
+        {Number.isFinite(again)
+          ? `From codon ${number(again)} on, everything reads as usual`
+          : stop === null
+            ? `Starts at codon ${number(firstCodon)}`
+            : untilStop! > 8
+              ? `The new reading runs on for ${count(untilStop!, "codon")} until it meets a stop, at codon ${number(stop)}`
+              : `The new stop comes at codon ${number(stop)}`}
       </figcaption>
     </figure>
   );

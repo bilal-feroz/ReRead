@@ -39,6 +39,19 @@ describe("a shifted reading frame", () => {
     expect(nameFrameshift(rereadFrame(coding("BRCA2"), 5945, "T", "")!)).toBe("p.Ser1982ArgfsTer22");
   });
 
+  it("tells what is lost and what takes its place when the rest stays in step", () => {
+    const swap = (gene: string, at: number, reference: string, observed: string) => {
+      const frame = rereadFrame(coding(gene), at - 1, reference, observed)!;
+      return [frame.residue, frame.swap?.lost, frame.swap?.gained];
+    };
+    expect(swap("CFTR", 1521, "CTT", "")).toEqual([508, "F", ""]);
+    expect(swap("CDH1", 482, "TC", "GA")).toEqual([161, "I", "R"]);
+    expect(swap("BRCA1", 5056, "", "CTG")).toEqual([1686, "", "L"]);
+    // GAG and GAA are both glutamate.
+    expect(swap("HBB", 19, "GAG", "GAA")).toEqual([7, "", ""]);
+    expect(rereadFrame(coding("BRCA1"), 5266, "", "C")!.swap).toBeUndefined();
+  });
+
   it("refuses a change whose letter is not the one in the gene", () => {
     expect(rereadFrame(coding("BRCA1"), 5055, "G", "")).toBeNull();
   });

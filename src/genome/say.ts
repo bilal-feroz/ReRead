@@ -71,6 +71,26 @@ export function oneIn(hits: number, total: number): string {
   return `1 in ${number(Math.max(1, Math.round(total / hits)))}`;
 }
 
+/** "an intron variant", "a donor loss". */
+export function withArticle(words: string): string {
+  return `${/^[aeiou]/i.test(words) ? "an" : "a"} ${words}`;
+}
+
+/** Mitochondria have DNA of their own, which is not a chromosome of the cell. */
+export function chromosome(chr: string): string {
+  return chr === "MT" ? "mitochondrial DNA" : `chromosome ${chr}`;
+}
+
+/** "on chromosome 7", "in the mitochondrial DNA" */
+export function onChromosome(chr: string): string {
+  return chr === "MT" ? "in the mitochondrial DNA" : `on chromosome ${chr}`;
+}
+
+/** "chr7:117,559,590" */
+export function coordinate(chr: string, position: number): string {
+  return `${chr === "MT" ? "MT" : `chr${chr}`}:${number(position)}`;
+}
+
 export function capital(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }

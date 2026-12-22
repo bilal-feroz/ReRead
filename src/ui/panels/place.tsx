@@ -4,7 +4,7 @@ import type { Panel } from "@/agents/compose";
 import { exonsIn } from "@/genome/extent";
 import { positionAt } from "@/genome/locus";
 import { describeLetter, type GeneModel } from "@/genome/model";
-import { count, list, number } from "@/genome/say";
+import { coordinate, count, list, number } from "@/genome/say";
 import { proteinUrl } from "@/sources/links";
 
 import { layOutExons } from "../exons";
@@ -20,9 +20,7 @@ export function Address({ panel }: { panel: Of<"address"> }) {
     <figure className={styles.panel}>
       {model && <GeneMap model={model} position={position} />}
       <figcaption className={styles.meta}>
-        <span className="mono">
-          chr{chr}:{number(position)}
-        </span>
+        <span className="mono">{coordinate(chr, position)}</span>
         <span>GRCh38, {locus.strand === 1 ? "forward" : "reverse"} strand</span>
         {model && <span className="mono">{model.transcript}</span>}
       </figcaption>
@@ -47,7 +45,7 @@ export function Reach({ panel }: { panel: Of<"extent"> }) {
       </Drawing>
       <figcaption className={styles.meta}>
         <span className="mono">
-          chr{extent.chr}:{number(extent.start)}-{number(extent.stop)}
+          {coordinate(extent.chr, extent.start)}-{number(extent.stop)}
         </span>
         <span>GRCh38, {model.strand === 1 ? "forward" : "reverse"} strand</span>
         <span className="mono">{model.transcript}</span>

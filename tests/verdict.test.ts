@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { compose, letterFor, questionsFor, verdictOf } from "@/agents/compose";
+import { cautionsFor, compose, letterFor, questionsFor, verdictOf } from "@/agents/compose";
 import type { Facts } from "@/agents/facts";
 import { followLabs } from "@/agents/labs";
 import { periodsOf } from "@/genome/history";
@@ -77,6 +77,43 @@ describe("the verdict", () => {
     expect(verdictOf({}, "2022-01-01")).toBeNull();
   });
 
+  it("does not let a word on medicines hide what the labs say", () => {
+    // As in the record of factor V Leiden, where a panel's "drug response" has the most stars.
+    const facts = record("2017-04-28", "drug response", [["Pathogenic; risk factor", "2023-05-20"]]);
+    const now = [
+      { ...filing("a", "ClinPGx", "drug response"), stars: 3 },
+      filing("b", "Lab B", "Pathogenic"),
+      filing("c", "Lab C", "Pathogenic"),
+      filing("d", "Lab D", "Benign"),
+    ];
+    facts.history!.now = { ...facts.history!.now, submissions: now, pmids: [], stars: 3 };
+    const verdict = verdictOf(facts, "2022-03-31")!;
+    expect(verdict.lines).toEqual([
+      "ClinVar changed its reading on 21 May 2023.",
+      "That label is about medicines. Of 3 labs that read the change for disease, 2 say pathogenic.",
+    ]);
+    const cautions = cautionsFor(facts, followLabs(null, facts.history!.now), verdict, "2022-03-31", "2026-12-22");
+    expect(cautions).toContainEqual({
+      title: "The label is not the whole story",
+      text: "ClinVar shows “drug response” because that filing has the most stars, and it is not about disease. About disease, Lab B and Lab C say pathogenic; Lab D says benign.",
+    });
+  });
+
+  it("does not call an empty record a reading", () => {
+    const facts = record("2017-03-08", "");
+    facts.history!.now = { ...facts.history!.now, submissions: [], pmids: [], stars: 0 };
+    facts.past = { day: "2023-12-22", chosen: "some-years", snapshot: null, approximate: true, read: [] };
+    const { verdict, cards } = compose(facts, "2023-12-22", "2026-12-22");
+    expect(verdict).toMatchObject({ kind: "unfiled", after: { text: "No reading yet" }, lines: ["ClinVar lists this change, but no lab has given a reading of it."] });
+    expect(questionsFor(facts, verdict!, [], "2023-12-22")[0]).toMatch(/^Which lab found/);
+    expect(letterFor(facts, verdict!, [], null, "2026-12-22").join(" ")).toMatch(/ClinVar lists this variant \(record .+\), but gives no reading of it for inherited disease\./);
+    expect(cards.history!.lede).toBe("ClinVar opened this record in March 2017, but no lab has given a reading since.");
+    expect(cards.reasons!.lede).toBe("No lab has filed a reading of it.");
+    expect(cautionsFor(facts, [], verdict!, "2023-12-22", "2026-12-22").map((item) => item.title)).toEqual(["No reading is not good news or bad news"]);
+    facts.history!.now.tumour = "Oncogenic";
+    expect(verdictOf(facts, "2023-12-22")!.lines[0]).toBe("ClinVar reads this change as “oncogenic” in tumours. No lab has read it as something people are born with.");
+  });
+
   it("does not take a missing record for good news", () => {
     const verdict = verdictOf({ subject: { id: null, name: "x" } as Facts["subject"] }, "2022-01-01")!;
     expect(verdict).toMatchObject({ kind: "unfiled", after: { band: "none" } });
@@ -101,6 +138,16 @@ describe("the count of labs", () => {
     expect(card.lede).toBe("On 31 March 2022 the record held 4 filings from labs. Today it holds 4: 1 joined, 2 changed their reading and 1 withdrew.");
     const labs = card.panels.find((panel) => panel.kind === "labs")!;
     expect(labs.kind === "labs" && labs.rows.map((row) => `${row.lab} ${row.move}`)).toEqual(["Lab A moved", "Lab B moved", "Lab E joined", "Lab D left", "Lab C stayed"]);
+  });
+});
+
+describe("the date of the report", () => {
+  it("is only marked in the record when the reader knew it", () => {
+    const { history } = record("2018-03-26", "Likely pathogenic", [["Uncertain significance", "2024-02-25"]]);
+    const facts: Partial<Facts> = { history: { ...history!, now: { ...history!.now, submissions: [] } } };
+    const marked = (guessed: boolean) => compose(facts, "2022-03-31", "2026-12-22", null, guessed).cards.history!.panels[0];
+    expect(marked(false)).toMatchObject({ kind: "periods", day: "2022-03-31" });
+    expect(marked(true)).toMatchObject({ kind: "periods", day: null });
   });
 });
 
@@ -132,5 +179,14 @@ describe("the letter", () => {
     expect(letter.filter((line) => /^\d\. /.test(line))).toHaveLength(questions.length - 1);
     expect(letter.some((line) => line.startsWith("1. Which new evidence"))).toBe(true);
     expect(letter.join(" ")).not.toContain("too?");
+  });
+
+  it("names a date only when the reader knew it", () => {
+    const facts = record("2018-03-26", "Likely pathogenic", [["Uncertain significance", "2024-02-25"]]);
+    const write = (day: string | null) => letterFor(facts, verdictOf(facts, "2022-03-31")!, [], day, "2026-12-22").join(" ");
+    expect(write("2022-03-31")).toContain("My report, dated around March 2022, lists the variant");
+    expect(write("2022-03-31")).toContain("At that time the public database ClinVar read this variant as “Uncertain significance”. Since 26 February 2024");
+    expect(write(null)).toContain("My report lists the variant");
+    expect(write(null)).toContain("ClinVar used to read this variant as “Uncertain significance”. Since 26 February 2024 it has read it as “Likely pathogenic”");
   });
 });

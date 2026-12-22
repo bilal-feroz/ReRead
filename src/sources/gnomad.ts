@@ -17,6 +17,8 @@ export interface Frequency {
   total: number;
   /** People carrying two copies. */
   homozygotes: number;
+  /** People who have only one X chromosome, with the change on it. */
+  hemizygotes?: number;
   ancestries: Ancestry[];
 }
 
@@ -35,7 +37,7 @@ const LABELS: Readonly<Record<string, string>> = {
 
 const QUERY = `query ($id: String!) {
   variant(variantId: $id, dataset: gnomad_r4) {
-    joint { ac an homozygote_count populations { id ac an } }
+    joint { ac an homozygote_count hemizygote_count populations { id ac an } }
   }
 }`;
 
@@ -46,6 +48,7 @@ interface Answer {
         ac: number;
         an: number;
         homozygote_count: number;
+        hemizygote_count: number | null;
         populations: { id: string; ac: number; an: number }[];
       } | null;
     } | null;
@@ -78,6 +81,7 @@ export async function frequency(
     count: joint.ac,
     total: joint.an,
     homozygotes: joint.homozygote_count,
+    hemizygotes: joint.hemizygote_count ?? 0,
     ancestries: joint.populations
       .filter((population) => LABELS[population.id])
       .map((population) => ({

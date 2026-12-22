@@ -57,6 +57,8 @@ export interface VariantRecord {
   consequence: string | null;
   rsid: string | null;
   place: { chr: string; position: number; ref: string; alt: string } | null;
+  /** Every name on file for the change, such as "NM_000402.4:c.653C>T" and "NP_000393.4:p.Ser218Phe". */
+  names: string[];
   /**
    * GRCh38 span, present even for changes too large to spell out. Some of those
    * are only known to be at least, or at most, this long.
@@ -67,6 +69,8 @@ export interface VariantRecord {
   reviewStatus: string;
   stars: number;
   evaluated: string | null;
+  /** What the record says about the change in tumours, such as "Oncogenic". Everything else here is about DNA people are born with. */
+  tumour: string | null;
   past: PastReading[];
   submissions: Submission[];
   /** PubMed numbers cited for the reading, by ClinVar or by any lab. */
@@ -190,6 +194,11 @@ function parseRecords(xml: string): VariantRecord[] {
   return list(root.VariationArchive).filter((archive) => archive.VariationID).map(recordFrom);
 }
 
+/** Whether two names mean the same transcript, whatever its version. */
+export function sameAccession(a: unknown, b: string | null): boolean {
+  return b !== null && String(a).split(".")[0] === b.split(".")[0];
+}
+
 function spanOf(location: Node): VariantRecord["span"] {
   const chr = String(location.Chr);
   const between = (start: unknown, stop: unknown) => ({ chr, start: Number(start), stop: Number(stop) });
@@ -202,7 +211,8 @@ function spanOf(location: Node): VariantRecord["span"] {
 function recordFrom(archive: Node): VariantRecord {
   const record = node(archive.ClassifiedRecord ?? archive.IncludedRecord ?? archive.InterpretedRecord);
   const allele = node(record.SimpleAllele ?? node(record.Haplotype).SimpleAllele);
-  const germline = node(node(record.Classifications).GermlineClassification);
+  const { GermlineClassification, OncogenicityClassification, SomaticClinicalImpact } = node(record.Classifications);
+  const germline = node(GermlineClassification);
   const description = text(germline.Description) ?? "";
   const reviewStatus = text(germline.ReviewStatus) ?? "";
   const submissions = list(node(record.ClinicalAssertionList).ClinicalAssertion)
@@ -216,14 +226,19 @@ function recordFrom(archive: Node): VariantRecord {
   const names = readName(name);
   const expressions = list(node(allele.HGVSlist).HGVS);
   const onMane = expressions.filter((hgvs) => node(hgvs.NucleotideExpression).MANESelect === "true");
+  // The list can hold a newer version of the title's transcript, and then none is marked as MANE Select.
+  const onTitle = expressions.filter((hgvs) => sameAccession(node(hgvs.NucleotideExpression).sequenceAccessionVersion, names.transcript));
   // A deletion can be written in several ways. The one in the record's title is the one people know.
+  const known = (hgvs: Node) => node(hgvs.NucleotideExpression).change === names.coding;
   const chosen =
-    onMane.find((hgvs) => node(hgvs.NucleotideExpression).change === names.coding) ??
+    onMane.find(known) ??
     onMane[0] ??
-    expressions.find((hgvs) => node(hgvs.NucleotideExpression).sequenceAccessionVersion === names.transcript) ??
+    onTitle.find(known) ??
+    onTitle[0] ??
     expressions.find((hgvs) => /^NM_/.test(String(node(hgvs.NucleotideExpression).sequenceAccessionVersion)));
   const nucleotide = node(chosen?.NucleotideExpression);
-  const titled = names.transcript !== null && names.transcript === text(nucleotide.sequenceAccessionVersion);
+  const listed = text(nucleotide.sequenceAccessionVersion);
+  const titled = listed === names.transcript || (onMane.length === 0 && sameAccession(listed, names.transcript));
 
   const genes = list(node(allele.GeneList).Gene);
   const locations = list(node(allele.Location).SequenceLocation);
@@ -250,10 +265,14 @@ function recordFrom(archive: Node): VariantRecord {
     gene: text(gene.Symbol) ?? names.gene,
     geneName: text(gene.FullName),
     strand: strand === "-" ? -1 : strand === "+" ? 1 : null,
-    transcript: text(nucleotide.sequenceAccessionVersion) ?? names.transcript,
+    transcript: (titled ? names.transcript : null) ?? listed ?? names.transcript,
     coding: (titled ? names.coding : null) ?? text(nucleotide.change) ?? names.coding,
     protein: text(node(chosen?.ProteinExpression).change) ?? names.protein,
     consequence: text(list(chosen?.MolecularConsequence)[0]?.Type),
+    names: expressions
+      .flatMap((hgvs) => [node(hgvs.NucleotideExpression), node(hgvs.ProteinExpression)])
+      .filter((expression) => expression.change)
+      .map((expression) => `${text(expression.sequenceAccessionVersion) ?? ""}:${text(expression.change)}`),
     rsid: (() => {
       const entry = list(node(allele.XRefList).XRef).find((xref) => xref.DB === "dbSNP" && xref.ID);
       return entry ? `rs${String(entry.ID).replace(/^rs/, "")}` : null;
@@ -273,6 +292,7 @@ function recordFrom(archive: Node): VariantRecord {
     reviewStatus,
     stars: starsOf(reviewStatus),
     evaluated: day(germline.DateLastEvaluated),
+    tumour: text(node(OncogenicityClassification).Description) ?? text(node(SomaticClinicalImpact).Description),
     past,
     submissions,
     pmids: [...new Set([...pubmedIn(germline.Citation), ...submissions.flatMap((submission) => submission.pmids)])],
@@ -297,7 +317,7 @@ export async function currentRecords(ids: readonly string[], signal?: AbortSigna
   const xml = await ask({
     source: "ClinVar",
     url: `${EUTILS}/efetch.fcgi?db=clinvar&rettype=vcv&is_variationid&id=${ids.join(",")}&${TOOL}`,
-    timeout: 45_000,
+    timeout: 5_000 + 2_000 * ids.length,
     signal,
   });
   return parseRecords(xml);
@@ -338,12 +358,20 @@ export interface Summary {
   id: string;
   name: string;
   gene: string | null;
+  /** The transcript in the record's title. */
+  transcript: string | null;
   coding: string | null;
   protein: string | null;
   type: string;
   description: string;
   band: Band;
   stars: number;
+  /**
+   * One change at one place. ClinVar also files combinations of changes, names
+   * nobody could place, and now and then the reference letter itself.
+   */
+  single: boolean;
+  rsids: string[];
   span: { chr: string; start: number; stop: number } | null;
   /** The change on the forward strand, 1-based, when ClinVar spells it out. */
   spdi: { position: number; ref: string; alt: string } | null;
@@ -358,6 +386,7 @@ interface RawSummary {
   variation_set?: {
     cdna_change?: string;
     canonical_spdi?: string;
+    variation_xrefs?: { db_source?: string; db_id?: string }[];
     variation_loc?: { assembly_name?: string; chr?: string; start?: string; stop?: string }[];
   }[];
 }
@@ -376,19 +405,24 @@ export async function summaries(ids: readonly string[], signal?: AbortSignal): P
   return (result.uids ?? []).map((uid) => {
     const raw = result[uid]!;
     const names = readName(raw.title ?? "");
-    const place = raw.variation_set?.[0]?.variation_loc?.find((loc) => loc.assembly_name === "GRCh38");
+    const parts = raw.variation_set ?? [];
+    const only = parts.length === 1 ? parts[0] : undefined;
+    const place = parts[0]?.variation_loc?.find((loc) => loc.assembly_name === "GRCh38");
     const description = raw.germline_classification?.description ?? "";
-    const spdi = /^[^:]+:(\d+):([ACGT]*):([ACGT]*)$/.exec(raw.variation_set?.[0]?.canonical_spdi ?? "");
+    const spdi = /^[^:]+:(\d+):([ACGT]*):([ACGT]*)$/.exec(only?.canonical_spdi ?? "");
     return {
       id: raw.uid,
       name: raw.title ?? "",
       gene: names.gene ?? raw.gene_sort ?? null,
-      coding: names.coding ?? raw.variation_set?.[0]?.cdna_change ?? null,
+      transcript: names.transcript,
+      coding: names.coding ?? only?.cdna_change ?? null,
       protein: names.protein,
       type: raw.obj_type ?? "",
       description,
       band: bandOf(description),
       stars: starsOf(raw.germline_classification?.review_status),
+      single: Boolean(only && place?.start && !(spdi && spdi[2] === spdi[3])),
+      rsids: (only?.variation_xrefs ?? []).filter((xref) => xref.db_source === "dbSNP").map((xref) => `rs${xref.db_id}`),
       span: place?.chr && place.start
         ? { chr: place.chr, start: Number(place.start), stop: Number(place.stop || place.start) }
         : null,

@@ -1,18 +1,12 @@
-/**
- * Gene models and reference letters. Genes in the bundle answer at once from
- * disk; every other gene is looked up at Ensembl.
- */
+/** The genes that ship with the app: their exons and reference letters, read from disk. */
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 import genes from "@/data/genes.json";
 import { Reference, type ReferenceIndex } from "@/genome/align";
-import type { GeneModel } from "@/genome/model";
-
-import { geneModel } from "./ensembl";
-
-export type KnownModel = GeneModel & { ensembl: string };
+import { reverseComplement } from "@/genome/dna";
+import type { KnownModel } from "@/genome/model";
 
 const BY_SYMBOL = new Map((genes as unknown as KnownModel[]).map((gene) => [gene.gene, gene]));
 const BY_TRANSCRIPT = new Map([...BY_SYMBOL.values()].map((gene) => [gene.transcript.split(".")[0]!, gene]));
@@ -39,15 +33,20 @@ export function bundledModel(gene: string | null, transcript?: string | null): K
   return (gene && BY_SYMBOL.get(gene)) || (transcript && BY_TRANSCRIPT.get(transcript.split(".")[0]!)) || null;
 }
 
-export async function modelOf(gene: string, signal?: AbortSignal): Promise<KnownModel | null> {
-  return bundledModel(gene) ?? (await geneModel(gene, signal));
+export interface Stretch {
+  chr: string;
+  /** The direction in which the letters are read. */
+  strand: 1 | -1;
 }
 
-/** Letters in reading order from one genomic position to another, if the bundle has them. */
-export async function bundledLetters(place: { gene: string | null; strand: 1 | -1; first: number; last: number }): Promise<string | null> {
+/** Letters from one position to a higher one, both included, in reading order. Null if no bundled gene has them all. */
+export async function bundledLetters({ chr, strand }: Stretch, low: number, high: number): Promise<string | null> {
   const reference = await bundled();
-  const known = place.gene ? reference?.gene(place.gene) : null;
-  return known && known.strand === place.strand ? reference!.between(known, place.first, place.last) : null;
+  for (const gene of reference?.index.genes ?? []) {
+    const read = gene.chr === chr ? reference!.between(gene, low, high) : null;
+    if (read) return gene.strand === strand ? read : reverseComplement(read);
+  }
+  return null;
 }
 
 /** The protein's message from start to stop, if the bundle has the gene. */

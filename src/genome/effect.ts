@@ -21,6 +21,11 @@ export interface FrameChange {
   at: number;
   removed: number;
   added: number;
+  /**
+   * The residues that are lost and those that stand in their place, when the
+   * rest of the protein is read as usual. Missing when all that follows is different.
+   */
+  swap?: { lost: string; gained: string };
 }
 
 /**
@@ -32,9 +37,16 @@ export function rereadFrame(coding: string, at: number, reference: string, obser
   const changed = coding.slice(0, at) + observed + coding.slice(at + reference.length);
   const usual = translate(coding);
   const altered = translate(changed);
+  const inStep = (observed.length - reference.length) % 3 === 0;
   let index = 0;
   while (index < usual.length && usual[index] === altered[index]) index += 1;
-  if (index >= usual.length) return null;
+  if (index >= usual.length) {
+    if (!inStep) return null;
+    // Other letters, same amino acids.
+    index = Math.floor(at / 3);
+  }
+  let tail = 0;
+  while (tail < Math.min(usual.length, altered.length) - index && usual.at(-1 - tail) === altered.at(-1 - tail)) tail += 1;
   const stop = altered.indexOf("*", index);
   const total = usual.endsWith("*") ? usual.length - 1 : usual.length;
   const firstCodon = Math.max(0, Math.floor(at / 3) - 3);
@@ -53,6 +65,7 @@ export function rereadFrame(coding: string, at: number, reference: string, obser
     at: at - from,
     removed: reference.length,
     added: observed.length,
+    ...(inStep && { swap: { lost: usual.slice(index, usual.length - tail), gained: altered.slice(index, altered.length - tail) } }),
   };
 }
 
@@ -71,6 +84,13 @@ export interface CodonChange {
   after: string;
   from: string;
   to: string;
+}
+
+/** "p.His1686Tyr". Null when the change takes away the final stop, which has no short name. */
+export function nameCodon({ number, from, to }: CodonChange): string | null {
+  if (from === to) return `p.${code3(from)}${number}=`;
+  if (number === 1) return "p.Met1?";
+  return from === "*" ? null : `p.${code3(from)}${number}${code3(to)}`;
 }
 
 /** The codon a single-letter change falls in, before and after. */

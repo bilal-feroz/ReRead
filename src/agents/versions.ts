@@ -5,8 +5,8 @@ import type { VariantRecord } from "@/sources/clinvar";
 import type { Snapshot } from "./facts";
 
 export function snapshotOf(record: VariantRecord): Snapshot {
-  const { version, updated, description, band, reviewStatus, stars, evaluated, submissions, pmids } = record;
-  return { version, updated, description, band, reviewStatus, stars, evaluated, submissions, pmids };
+  const { version, updated, description, band, reviewStatus, stars, evaluated, tumour, submissions, pmids } = record;
+  return { version, updated, description, band, reviewStatus, stars, evaluated, tumour, submissions, pmids };
 }
 
 const PROBES = 5;

@@ -15,6 +15,12 @@ export interface GeneModel {
   cds: readonly [number, number] | null;
 }
 
+/** A gene that was looked up, with its full name and Ensembl's name for the same transcript. */
+export interface KnownModel extends GeneModel {
+  name?: string;
+  ensembl: string;
+}
+
 export interface Letter {
   /** "c.5056", "c.26-2", "c.*97". */
   label: string;
@@ -66,6 +72,18 @@ function codingNumber(model: GeneModel, position: number): string {
   return `${here - first + 1}`;
 }
 
+/** The first and the last letter of the transcript, in reading order. */
+function endsOf(model: GeneModel): [number, number] {
+  const [first, last] = [model.exons[0]!, model.exons[model.exons.length - 1]!];
+  return model.strand === 1 ? [first[0], last[1]] : [first[1], last[0]];
+}
+
+/** Letters between a position and the gene's transcript: negative before its start, positive after its end, 0 inside. */
+export function outsideBy(model: GeneModel, position: number): number {
+  const [start, end] = endsOf(model);
+  return Math.min(0, (position - start) * model.strand) || Math.max(0, (position - end) * model.strand);
+}
+
 /** Names a genomic position the way a report would. */
 export function describeLetter(model: GeneModel, position: number): Letter {
   const prefix = model.cds ? "c." : "n.";
@@ -80,6 +98,15 @@ export function describeLetter(model: GeneModel, position: number): Letter {
         ? { number: Math.floor((plain - 1) / 3) + 1, phase: ((plain - 1) % 3) as 0 | 1 | 2 }
         : null,
     };
+  }
+
+  // Before the start and after the end, the count simply goes on.
+  const outside = outsideBy(model, position);
+  if (outside !== 0) {
+    const [start, end] = endsOf(model);
+    const [, side, value] = /^([-*]?)(\d+)$/.exec(codingNumber(model, outside < 0 ? start : end))!;
+    const more = (side ? Number(value) : 0) + Math.abs(outside);
+    return { label: `${prefix}${outside < 0 ? "-" : "*"}${more}`, exon: null, codon: null };
   }
 
   // Inside an intron, letters count away from the nearer exon.
@@ -111,9 +138,11 @@ export function positionOf(model: GeneModel, label: string): number | null {
     along = parts[1] === "-" ? first - value : parts[1] === "*" ? last + value : first + value - 1;
     if (!parts[1] && along > last) return null;
   }
+  const [firstLetter, lastLetter] = endsOf(model);
+  // Names of letters before the start of the transcript, and after its end, are common in reports on promoters.
+  if (along < 0) return parts[1] === "-" && !parts[3] ? firstLetter + along * model.strand : null;
   for (const [start, end] of model.exons) {
     const length = end - start + 1;
-    if (along < 0) return null;
     if (along < length) {
       const position = model.strand === 1 ? start + along : end - along;
       const offset = Number(parts[4] ?? 0) * (parts[3] === "-" ? -1 : 1);
@@ -121,7 +150,7 @@ export function positionOf(model: GeneModel, label: string): number | null {
     }
     along -= length;
   }
-  return null;
+  return parts[1] === "*" && !parts[3] ? lastLetter + (along + 1) * model.strand : null;
 }
 
 export function codonCount(model: GeneModel): number {

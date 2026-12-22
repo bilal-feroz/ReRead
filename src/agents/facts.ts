@@ -41,6 +41,10 @@ export interface Subject {
   type: string;
   consequence: string | null;
   rsid: string | null;
+  /** The name it was asked for by, when that counts along another transcript. */
+  alias?: { coding: string; transcript: string } | null;
+  /** The gene's name in the question, when its official one is another: old reports say GBA for GBA1. */
+  geneAsked?: string | null;
   place: { chr: string; position: number; ref: string; alt: string } | null;
   span: { chr: string; start: number; stop: number; bound?: "least" | "most" } | null;
 }
@@ -54,6 +58,8 @@ export interface Snapshot {
   reviewStatus: string;
   stars: number;
   evaluated: string | null;
+  /** What the record says about the change in tumours, when it says something. */
+  tumour?: string | null;
   submissions: Submission[];
   pmids: string[];
 }
@@ -142,6 +148,15 @@ export interface Choice {
   protein: string | null;
   description: string;
   band: Band;
+  /** The transcripts along which the record has the name in the question, when its title has another. */
+  along?: string[];
+}
+
+/** The change a name means on its gene's main transcript, when nobody has filed that one. */
+export interface MainName {
+  gene: string;
+  transcript: string;
+  change: string;
 }
 
 /** Claude's contribution, when a key is set: wording and emphasis, never a reading. */
@@ -168,7 +183,7 @@ export type ReadEvent =
       ms: number;
     }
   | FactEvent
-  | { type: "choices"; asked: string; items: Choice[] }
+  | { type: "choices"; asked: string; items: Choice[]; main?: MainName }
   | { type: "edit"; edit: Edit }
   | { type: "stop"; reason: "not-found" | "failed"; message: string }
   | { type: "end"; ms: number };

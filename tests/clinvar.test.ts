@@ -54,6 +54,29 @@ describe("a ClinVar record", () => {
     expect(f508del).toMatchObject({ transcript: "NM_000492.4", coding: "c.1521_1523del" });
   });
 
+  it("keeps to the transcript in the title when none is marked as the main one", () => {
+    // As in the record of MLH1 c.350C>T, which lists a newer version of the transcript than its title.
+    const spelling = (transcript: string, change: string, protein: string) =>
+      `<HGVS><NucleotideExpression sequenceAccessionVersion="${transcript}" change="${change}"/><ProteinExpression change="${protein}"/></HGVS>`;
+    const mlh1 = parseRecord(
+      `<ClinVarResult-Set><VariationArchive VariationID="17094" VariationName="NM_000249.4(MLH1):c.350C&gt;T (p.Thr117Met)" Accession="VCV000017094" Version="60">
+        <ClassifiedRecord><SimpleAllele><HGVSlist>${spelling("NM_001167617.3", "c.56C&gt;T", "p.Thr19Met")}${spelling("NM_000249.5", "c.350C&gt;T", "p.Thr117Met")}</HGVSlist></SimpleAllele></ClassifiedRecord>
+      </VariationArchive></ClinVarResult-Set>`,
+    )!;
+    expect(mlh1).toMatchObject({ transcript: "NM_000249.4", coding: "c.350C>T", protein: "p.Thr117Met" });
+  });
+
+  it("keeps what is said about tumours apart from what is said about people", () => {
+    // As in the record of ERBB2 c.2264T>C, which no lab has read as an inherited change.
+    const erbb2 = parseRecord(
+      `<ClinVarResult-Set><VariationArchive VariationID="376035" VariationName="NM_004448.4(ERBB2):c.2264T&gt;C (p.Leu755Ser)" Accession="VCV000376035" Version="3">
+        <ClassifiedRecord><Classifications><OncogenicityClassification><ReviewStatus>criteria provided, single submitter</ReviewStatus><Description>Oncogenic</Description></OncogenicityClassification></Classifications></ClassifiedRecord>
+      </VariationArchive></ClinVarResult-Set>`,
+    )!;
+    expect(erbb2).toMatchObject({ description: "", band: "none", stars: 0, tumour: "Oncogenic", submissions: [] });
+    expect(record.tumour).toBeNull();
+  });
+
   it("returns nothing for an empty answer", () => {
     expect(parseRecord("<ClinVarResult-Set></ClinVarResult-Set>")).toBeNull();
   });

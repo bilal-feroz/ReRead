@@ -12,20 +12,26 @@ import type { CodonChange, FrameChange } from "@/genome/effect";
 import { describeExtent, type Extent } from "@/genome/extent";
 import { readingOn, type Period } from "@/genome/history";
 import { positionAt, type Locus } from "@/genome/locus";
-import { describeLetter, nearestJunction, type GeneModel } from "@/genome/model";
-import { bandOf, moveBetween, shortReading, type Band, type Move } from "@/genome/reading";
-import { capital, count, daysBetween, duration, inMonth, list, number, oneIn, onDay } from "@/genome/say";
+import { describeLetter, nearestJunction, outsideBy, type GeneModel } from "@/genome/model";
+import { BAND_LABEL, bandOf, moveBetween, shortReading, type Band, type Move } from "@/genome/reading";
+import { capital, count, daysBetween, duration, inMonth, list, number, oneIn, onChromosome, onDay, withArticle } from "@/genome/say";
 import type { PanelReview } from "@/sources/clingen";
 import type { Frequency } from "@/sources/gnomad";
 import type { Paper } from "@/sources/pubmed";
-import type { ProteinMap } from "@/sources/uniprot";
+import type { ProteinMap, ProteinPart } from "@/sources/uniprot";
 
-import type { AgentId, Edit, Facts, Neighbour, Neighbours, Snapshot } from "./facts";
+import type { AgentId, Edit, Facts, Neighbour, Neighbours, Snapshot, Subject } from "./facts";
 import { followLabs, hasReading, isPanel, newestOfEachLab, tellingExplanation, type Explanation, type LabRow } from "./labs";
 import { readRule, type Rule } from "./rules";
 
 /** People in gnomAD v4.1: 730,947 exomes and 76,215 genomes. */
 const GNOMAD_PEOPLE = 807_162;
+
+/**
+ * Even a letter that only its whole genomes cover is read in more than 100,000
+ * gene copies. Far fewer means that the spot itself is hard to read.
+ */
+const FEW_COPIES = 75_000;
 
 export interface Reading {
   text: string;
@@ -56,7 +62,8 @@ export interface Prediction {
 export type Panel =
   | { kind: "address"; locus: Locus; gene: string | null; chr: string; position: number }
   | { kind: "extent"; extent: Extent; model: GeneModel }
-  | { kind: "periods"; periods: Period[]; day: string }
+  /** With the day of the report, if the reader knew it. */
+  | { kind: "periods"; periods: Period[]; day: string | null }
   | { kind: "labs"; rows: LabRow[]; before: Snapshot | null; after: Snapshot; day: string }
   | { kind: "redline"; explanation: Explanation }
   | { kind: "quotes"; items: Edit["reasons"]; model: string }
@@ -68,7 +75,7 @@ export type Panel =
   | { kind: "predictions"; items: Prediction[]; missing: string | null }
   | { kind: "people"; frequency: Frequency }
   | { kind: "nearby"; neighbours: Neighbours; same: Neighbour[] }
-  | { kind: "papers"; items: (Paper & { fresh: boolean; labs: number })[] }
+  | { kind: "papers"; items: (Paper & { fresh: boolean; labs: number })[]; /** The reader knew the day of the report. */ dated: boolean }
   | { kind: "cautions"; items: Caution[] }
   | { kind: "questions"; items: string[] };
 
@@ -91,7 +98,8 @@ export interface Composition {
 
 const HARMFUL: readonly Band[] = ["pathogenic"];
 
-export function compose(facts: Partial<Facts>, day: string, today: string, edit: Edit | null = null): Composition {
+/** `guessed` says that the reader was not sure of the date, so the day is one ReRead picked. */
+export function compose(facts: Partial<Facts>, day: string, today: string, edit: Edit | null = null, guessed = false): Composition {
   const cards: Composition["cards"] = {};
   const verdict = verdictOf(facts, day);
   const rows = facts.history ? followLabs(pastOf(facts), facts.history.now) : [];
@@ -99,12 +107,12 @@ export function compose(facts: Partial<Facts>, day: string, today: string, edit:
     if (card) cards[card.id] = card;
   };
   add(locateCard(facts));
-  add(historyCard(facts, day));
+  add(historyCard(facts, guessed ? null : day));
   add(reasonsCard(facts, rows, day, edit));
   add(effectCard(facts));
   add(populationCard(facts));
   add(neighboursCard(facts));
-  add(papersCard(facts));
+  add(papersCard(facts, !guessed));
   add(checkCard(facts, rows, verdict, day, today));
   add(writeCard(facts, verdict, rows, day, edit));
   return { verdict, cards };
@@ -118,7 +126,30 @@ function pastOf(facts: Partial<Facts>): Snapshot | null {
 /* -- Verdict --------------------------------------------------------------- */
 
 export function verdictOf(facts: Partial<Facts>, day: string): Verdict | null {
-  const { subject, history } = facts;
+  const verdict = readVerdict(facts, day);
+  const hidden = behindLabel(facts);
+  if (verdict && hidden) verdict.lines.push(hidden);
+  return verdict;
+}
+
+/**
+ * ClinVar's label repeats the filing with the most stars. When that one is not
+ * about disease, as with a panel's word on medicines, the label hides what the
+ * labs say about disease. This puts it back.
+ */
+function behindLabel({ history }: Partial<Facts>): string | null {
+  const now = history?.now;
+  if (now?.band !== "other") return null;
+  const bands = newestOfEachLab(followLabs(null, now)).map((row) => row.after!.band);
+  const share = (band: Band) => bands.filter((item) => item === band).length;
+  const most = [...bands].sort((a, b) => share(b) - share(a))[0];
+  if (!most) return null;
+  const labs = bands.length === 1 ? "The one lab that reads" : `Of ${number(bands.length)} labs that read`;
+  const say = bands.length === 1 ? " says" : `, ${number(share(most))} say`;
+  return `That label is ${/drug response/i.test(now.description) ? "about medicines" : "not about disease"}. ${labs} the change for disease${say} ${BAND_LABEL[most].toLowerCase()}.`;
+}
+
+function readVerdict({ subject, history }: Partial<Facts>, day: string): Verdict | null {
   if (!subject) return null;
   if (!history) {
     if (subject.id !== null) return null;
@@ -133,6 +164,21 @@ export function verdictOf(facts: Partial<Facts>, day: string): Verdict | null {
   }
   const { periods } = history;
   const now = periods[periods.length - 1]!;
+  if (periods.every((period) => period.band === "none")) {
+    const { tumour } = history.now;
+    return {
+      kind: "unfiled",
+      before: null,
+      after: { text: "No reading yet", band: "none" },
+      move: "none",
+      since: null,
+      lines: [
+        tumour
+          ? `ClinVar reads this change as “${tumour.toLowerCase()}” in tumours. No lab has read it as something people are born with.`
+          : "ClinVar lists this change, but no lab has given a reading of it.",
+      ],
+    };
+  }
   const after = { text: shortReading(now.description), band: now.band };
   const then = readingOn(periods, day);
   if (!then) {
@@ -189,6 +235,8 @@ function locateCard({ subject, locus, extent }: Partial<Facts>): Card | null {
   if (!subject) return null;
   const title = "Where it is";
   if (!locus) {
+    // The letters are still on their way or could not be had, and then the agent itself says so.
+    if (!extent && (subject.place || subject.span)) return null;
     if (!extent) return { id: "locate", title, lede: `ClinVar gives no exact position for ${subject.name}.`, panels: [] };
     const { model } = extent;
     return { id: "locate", title, lede: describeExtent(extent), panels: model ? [{ kind: "extent", extent, model }] : [] };
@@ -199,8 +247,11 @@ function locateCard({ subject, locus, extent }: Partial<Facts>): Card | null {
   const first = model ? describeLetter(model, position) : null;
   const exons = model?.exons.length ?? 0;
   const place = (() => {
-    if (!model || !first) return `on chromosome ${locus.chr}`;
+    if (locus.chr === "MT" && subject.gene) return `in ${subject.gene}, part of the mitochondrial DNA`;
+    if (!model || !first) return onChromosome(locus.chr);
     if (first.exon) return `in exon ${first.exon} of ${exons} in ${gene}`;
+    const outside = outsideBy(model, position);
+    if (outside !== 0) return `${count(Math.abs(outside), "letter")} ${outside < 0 ? "before the start" : "after the end"} of ${gene}`;
     const junction = nearestJunction(model, position);
     if (!junction) return `in ${gene}`;
     const letters = count(Math.abs(junction.distance), "letter");
@@ -219,6 +270,12 @@ function locateCard({ subject, locus, extent }: Partial<Facts>): Card | null {
   } else {
     lede = `${reference} is replaced by ${observed} ${place}.`;
   }
+  const { alias, geneAsked } = subject;
+  if (geneAsked) lede += ` ${geneAsked} is officially called ${subject.gene}.`;
+  if (alias) {
+    const here = alias.coding.startsWith("p.") ? subject.protein : subject.coding;
+    lede += ` The name ${alias.coding} counts along ${alias.transcript}; on ${subject.transcript}, the transcript used here, the same change is ${here}.`;
+  }
   return {
     id: "locate",
     title,
@@ -229,15 +286,18 @@ function locateCard({ subject, locus, extent }: Partial<Facts>): Card | null {
 
 /* -- What the record said -------------------------------------------------- */
 
-function historyCard({ history }: Partial<Facts>, day: string): Card | null {
+function historyCard({ history }: Partial<Facts>, day: string | null): Card | null {
   if (!history) return null;
   const { periods, created } = history;
   const changes = periods.length - 1;
   const now = periods[periods.length - 1]!;
+  const opened = `ClinVar opened this record in ${inMonth(created)}`;
   const lede =
-    changes === 0
-      ? `ClinVar opened this record in ${inMonth(created)} and has never changed its reading.`
-      : `ClinVar opened this record in ${inMonth(created)}. Its reading has changed ${times(changes)}, most recently on ${onDay(now.from)}.`;
+    changes > 0
+      ? `${opened}. Its reading has changed ${changes === 1 ? "once," : `${times(changes)}, most recently`} on ${onDay(now.from)}.`
+      : now.band === "none"
+        ? `${opened}, but no lab has given a reading since.`
+        : `${opened} and has never changed its reading.`;
   return { id: "history", title: "What the record said", lede, panels: [{ kind: "periods", periods, day }] };
 }
 
@@ -258,7 +318,9 @@ function reasonsCard(facts: Partial<Facts>, rows: LabRow[], day: string, edit: E
   const left = rows.filter((row) => row.move === "left");
   const parts: string[] = [];
 
-  if (!before) {
+  if (rows.length === 0) {
+    parts.push(now.band === "other" ? "No lab has filed a reading of it for disease." : "No lab has filed a reading of it.");
+  } else if (!before) {
     parts.push(
       day < history.created
         ? `${capital(count(labs.length, "lab filing"))} ${labs.length === 1 ? "has" : "have"} come in since ${onDay(day)}.`
@@ -304,9 +366,9 @@ function reasonsCard(facts: Partial<Facts>, rows: LabRow[], day: string, edit: E
 
 /** Side chains with a trait of their own that matters more than size or charge. */
 const SPECIAL: Readonly<Record<string, string>> = {
-  P: "Proline puts a stiff bend in the chain.",
-  G: "Glycine is the smallest of all and lets the chain bend freely.",
-  C: "Cysteine can bond to another cysteine and hold the protein in shape.",
+  P: "puts a stiff bend in the chain",
+  G: "is the smallest of all and lets the chain bend freely",
+  C: "can bond to another cysteine and hold the protein in shape",
 };
 
 /** What swapping one amino acid for another changes, in physical terms. */
@@ -315,8 +377,9 @@ function compareAminoAcids(from: AminoAcid, to: AminoAcid): string {
   const size =
     ratio > 1.4 ? "much bigger" : ratio > 1.12 ? "bigger" : ratio < 0.65 ? "much smaller" : ratio < 0.89 ? "smaller" : "about the same size";
   const name = capital(to.name);
-  const special = SPECIAL[to.letter] ?? SPECIAL[from.letter];
-  return `${name} is ${size}${chemistry(from, to)}.${special ? ` ${special}` : ""}`;
+  const [own, other] = [SPECIAL[to.letter], SPECIAL[from.letter]];
+  const special = own ? ` It ${own}.` : other ? ` ${capital(from.name)} ${other}.` : "";
+  return `${name} is ${size}${chemistry(from, to)}.${special}`;
 }
 
 function chemistry(from: AminoAcid, to: AminoAcid): string {
@@ -324,7 +387,16 @@ function chemistry(from: AminoAcid, to: AminoAcid): string {
   const [before, after] = [charge(from), charge(to)];
   // At body pH only some of the histidines in a protein are charged.
   const carries = (acid: AminoAcid) => (acid.letter === "H" ? "can carry" : "carries");
-  if (before && after) return before === after ? " and has the same charge" : `, and turns a ${before} charge into a ${after} one`;
+  if (before && before === after) {
+    if (to.letter === "H") return `, and only sometimes carries the ${before} charge that ${from.name} always has`;
+    if (from.letter === "H") return `, and always carries the ${before} charge that ${from.name} has only sometimes`;
+    return " and has the same charge";
+  }
+  if (before && after) {
+    return from.letter === "H" || to.letter === "H"
+      ? `, and ${carries(to)} a ${after} charge where ${from.name} ${carries(from)} a ${before} one`
+      : `, and turns a ${before} charge into a ${after} one`;
+  }
   if (before) return `, and has no charge where ${from.name} ${carries(from)} a ${before} one`;
   if (after) return `, and ${carries(to)} a ${after} charge that ${from.name} lacks`;
   // Glycine has no side chain to speak of, so there is nothing to compare.
@@ -344,10 +416,6 @@ function effectCard({ subject, locus, effect }: Partial<Facts>): Card | null {
   const junction = locus?.model ? nearestJunction(locus.model, positionAt(locus, locus.at)) : null;
   const atSplice = Boolean(junction && junction.distance > 0 && junction.distance <= 2);
   const total = protein?.length ?? frame?.total ?? null;
-  const part = (residue: number) =>
-    protein?.parts
-      .filter((item) => residue >= item.start && residue <= item.end)
-      .sort((a, b) => a.end - a.start - (b.end - b.start))[0];
 
   if (frame && frame.untilStop !== null && locus && (locus.observed.length - locus.reference.length) % 3 !== 0) {
     title = "What it does to the reading frame";
@@ -369,7 +437,7 @@ function effectCard({ subject, locus, effect }: Partial<Facts>): Card | null {
   } else if (codon) {
     const from = AMINO_ACIDS[codon.from] ?? null;
     const to = AMINO_ACIDS[codon.to] ?? null;
-    const home = part(codon.number);
+    const home = homeOf(protein, codon.number);
     if (codon.to === "*") {
       lede = `Codon ${number(codon.number)} changes from ${codon.before} to ${codon.after}, which means stop. `;
       lede += total
@@ -392,19 +460,14 @@ function effectCard({ subject, locus, effect }: Partial<Facts>): Card | null {
     if (protein) {
       panels.push({ kind: "protein", map: protein, residue: codon.number, until: codon.to === "*" ? codon.number : null });
     }
-  } else if (frame && locus) {
-    const by = locus.observed.length - locus.reference.length;
-    const residues = Math.abs(by) / 3;
-    lede =
-      by < 0
-        ? `The missing letters come in threes, so the rest of the protein is still read correctly. It loses ${count(residues, "amino acid")} at residue ${number(frame.residue)}.`
-        : `The change keeps the rest of the protein in step. It differs from residue ${number(frame.residue)} on.`;
+  } else if (frame) {
+    const stop = frame.swap?.gained.indexOf("*") ?? -1;
+    lede = inStep(frame);
+    if (decays) lede += " Because the stop comes so early in the message, cells usually destroy it before making any protein.";
     panels.push({ kind: "frame", frame });
-    if (protein) panels.push({ kind: "protein", map: protein, residue: frame.residue, until: null });
+    if (protein) panels.push({ kind: "protein", map: protein, residue: frame.residue, until: stop < 0 ? null : frame.residue + stop });
   } else {
-    lede = predictions?.consequence
-      ? `The change lies outside the part of ${gene} that spells the protein. Ensembl calls it a ${predictions.consequence}.`
-      : `The change lies outside the part of ${gene} that spells the protein.`;
+    lede = elsewhere(subject, locus, predictions?.consequence ?? null);
     if (junction && locus && Math.abs(junction.distance) <= 20) panels.push({ kind: "splice", locus, ...junction });
   }
 
@@ -413,11 +476,57 @@ function effectCard({ subject, locus, effect }: Partial<Facts>): Card | null {
   return { id: "effect", title, lede: lede.trim(), panels };
 }
 
+/** A change of several letters that leaves the rest of the protein in step. */
+function inStep({ residue, total, swap }: FrameChange): string {
+  const at = `at residue ${number(residue)}`;
+  if (!swap) return `The protein differs from residue ${number(residue)} on.`;
+  const { lost, gained } = swap;
+  const named = (letters: string) => (letters.length === 1 ? AMINO_ACIDS[letters]?.name : null) ?? count(letters.length, "amino acid");
+  if (gained.includes("*")) {
+    const end = residue + gained.indexOf("*");
+    return `The new letters spell a stop at codon ${number(end)}. The protein ends there, ${count(total - end + 1, "residue")} short of its usual ${number(total)}.`;
+  }
+  if (!lost && !gained) return "The new letters spell the same amino acids, so the protein stays the same.";
+  if (!gained) return `The missing letters come in threes, so the rest of the protein is still read correctly. It loses ${named(lost)} ${at}.`;
+  if (!lost) return `The extra letters come in threes, so the rest of the protein is still read correctly. It gains ${named(gained)} ${at}.`;
+  const [from, to] = [AMINO_ACIDS[lost], AMINO_ACIDS[gained]];
+  if (from && to) return `Only one amino acid changes: the protein gets ${to.name} ${at}, where it usually has ${from.name}. ${compareAminoAcids(from, to)}`;
+  return `The rest of the protein is still read correctly. ${capital(count(lost.length, "amino acid"))} ${at} ${lost.length === 1 ? "gives" : "give"} way to ${count(gained.length, "other")}.`;
+}
+
+/** What can be said when no codon and no reading frame could be worked out. */
+function elsewhere({ gene, consequence: filed }: Subject, locus: Locus | null | undefined, predicted: string | null): string {
+  const called = predicted ? ` Ensembl calls it ${withArticle(predicted)}.` : filed ? ` ClinVar lists it as ${withArticle(filed)}.` : "";
+  if (!locus?.model) return `The gene's own letters could not be read, so this rests on others.${called}`;
+  const { model, at, reference } = locus;
+  if (!model.cds) return `${gene} does not spell a protein. What it makes is used as RNA.${called}`;
+  const [first, last] = [at, at + Math.max(reference.length, 1) - 1].map((index) => describeLetter(model, positionAt(locus, index)));
+  if (first!.exon !== last!.exon) {
+    return `The change crosses the edge of exon ${first!.exon ?? last!.exon} of ${gene}, where the cell cuts its copy of the gene and joins the pieces.${called}`;
+  }
+  return first!.codon
+    ? `The change falls in codon ${number(first!.codon.number)} of ${gene}, but the letters of the protein's code could not be read.${called}`
+    : `The change lies outside the part of ${gene} that spells the protein.${called}`;
+}
+
+/** The part of the protein a residue belongs to: a folded domain says more than a stretch that binds something. */
+function homeOf(map: ProteinMap | null, residue: number): ProteinPart | undefined {
+  const rank = (part: ProteinPart) => (part.kind === "domain" || part.name === "DNA binding" ? 0 : 1);
+  return map?.parts
+    .filter((part) => residue >= part.start && residue <= part.end)
+    .sort((a, b) => rank(a) - rank(b) || a.end - a.start - (b.end - b.start))[0];
+}
+
 function partName(name: string): string {
+  // UniProt writes "8 X 22 AA approximate tandem repeats".
+  const [, many, long, kind] = /^(\d+) X (\d+) AA (.+)$/.exec(name) ?? [];
+  if (kind) return `a stretch of ${many} ${kind}, each ${long} residues long`;
   if (/^(interaction with|required for|disordered)/i.test(name)) {
     return `the region for ${name.replace(/^required for /i, "").replace(/^interaction with/i, "binding")}`;
   }
-  return `the ${name} domain`.replace(/domain domain$/i, "domain");
+  // "Protein kinase" is an ordinary word at the start of a line there, "Tudor" is a name.
+  const plain = /^(?!Tudor|Rieske|Kunitz|Rossmann)[A-Z][a-z]{4,}(?= |$)/.test(name) ? name.charAt(0).toLowerCase() + name.slice(1) : name;
+  return `the ${plain} domain`.replace(/domain domain$/i, "domain");
 }
 
 /** Computer predictions on one scale, using each tool's own published cut-offs. */
@@ -477,7 +586,13 @@ function predictionsOf(predictions: NonNullable<Facts["effect"]["predictions"]> 
 
 /* -- Who carries it -------------------------------------------------------- */
 
-function populationCard({ population }: Partial<Facts>): Card | null {
+/** Whether gnomAD read far fewer copies than it does elsewhere. Y chromosomes are fewer to begin with. */
+function hardlyRead({ population, subject }: Partial<Facts>): boolean {
+  return population !== undefined && population !== "absent" && population.total < FEW_COPIES && subject?.place?.chr !== "Y";
+}
+
+function populationCard(facts: Partial<Facts>): Card | null {
+  const { population, subject } = facts;
   if (!population) return null;
   const title = "Who carries it";
   if (population === "absent") {
@@ -488,13 +603,17 @@ function populationCard({ population }: Partial<Facts>): Card | null {
       panels: [],
     };
   }
-  const { count: hits, total, homozygotes, ancestries } = population;
+  const { count: hits, total, homozygotes, hemizygotes = 0, ancestries } = population;
   const top = ancestries.filter((item) => item.count >= 5)[0];
   let lede = `gnomAD found it in ${number(hits)} of ${number(total)} gene copies, about ${oneIn(hits, total)}.`;
   if (top && top.id !== "remaining" && top.count / top.total > (2 * hits) / total) {
     lede += ` It is most common in people of ${top.label} ancestry, at ${oneIn(top.count, top.total)}.`;
   }
   if (homozygotes > 0) lede += ` ${capital(count(homozygotes, "person", "people"))} ${homozygotes === 1 ? "carries" : "carry"} two copies.`;
+  if (hemizygotes > 0 && subject?.place?.chr === "X") {
+    lede += ` ${capital(count(hemizygotes, "person", "people"))} with only one X chromosome ${hemizygotes === 1 ? "has" : "have"} it on that one.`;
+  }
+  if (hardlyRead(facts)) lede += " Elsewhere it reads more than 100,000 copies, so this spot is hard to read and the number says little.";
   return { id: "population", title, lede, panels: [{ kind: "people", frequency: population }] };
 }
 
@@ -519,19 +638,23 @@ function neighboursCard({ subject, neighbours, effect }: Partial<Facts>): Card |
   }
   const harmful = items.filter((item) => HARMFUL.includes(item.band)).length;
   const uncertain = items.filter((item) => item.band === "uncertain" || item.band === "conflicting").length;
-  let lede = `ClinVar lists ${count(items.length, "other change")} in the ${number(letters)} letters around it. ${number(harmful)} ${harmful === 1 ? "is" : "are"} read as harmful and ${number(uncertain)} ${uncertain === 1 ? "is" : "are"} still unsettled.`;
+  const some = (value: number, none: string) => (value === 0 ? `${none} is` : `${number(value)} ${value === 1 ? "is" : "are"}`);
+  let lede = `ClinVar lists ${count(items.length, "other change")} in the ${number(letters)} letters around it. ${some(harmful, "None")} read as harmful and ${some(uncertain, "none")} still unsettled.`;
   const same = effect?.codon && effect.codon.from !== effect.codon.to ? sameResidue(neighbours, effect.codon.number) : [];
   if (same.length > 0) {
     const bad = same.filter((item) => HARMFUL.includes(item.band)).length;
     lede += ` ${capital(count(same.length, "of them hits", "of them hit"))} the same amino acid`;
-    lede += bad === 0 ? ", none read as harmful." : bad === same.length ? (bad === 1 ? ", and it is read as harmful." : ", all read as harmful.") : `, ${number(bad)} read as harmful.`;
+    lede +=
+      same.length === 1
+        ? `, and it is ${bad === 1 ? "" : "not "}read as harmful.`
+        : `, ${bad === 0 ? "none" : bad === same.length ? "all" : number(bad)} read as harmful.`;
   }
   return { id: "neighbours", title, lede, panels: [{ kind: "nearby", neighbours, same }] };
 }
 
 /* -- What the labs cite ---------------------------------------------------- */
 
-function papersCard({ papers, past, history, reviews }: Partial<Facts>): Card | null {
+function papersCard({ papers, past, history, reviews }: Partial<Facts>, dated: boolean): Card | null {
   if (!papers || !history) return null;
   const title = "What the labs cite";
   if (papers.items.length === 0) {
@@ -551,7 +674,7 @@ function papersCard({ papers, past, history, reviews }: Partial<Facts>): Card | 
         ? ` ${papers.total === 1 ? "It was" : "All of them were"} already cited on ${when}.`
         : ` ${number(fresh)} ${fresh === 1 ? "was" : "were"} not in the record on ${when}.`;
   }
-  return { id: "papers", title, lede, panels: [{ kind: "papers", items }] };
+  return { id: "papers", title, lede, panels: [{ kind: "papers", items, dated }] };
 }
 
 /* -- What doesn't fit ------------------------------------------------------ */
@@ -594,21 +717,21 @@ export function cautionsFor(
       const groups = groupByReading(against);
       items.push({
         title: `${count(against.length, "lab still differs", "labs still differ")}`,
-        text: `${list(groups)}. The expert panel's reading takes precedence, but the evidence is not seen the same way everywhere.`,
+        text: `${groups}. The expert panel's reading takes precedence, but the evidence is not seen the same way everywhere.`,
       });
     }
     if (now.band === "conflicting") {
       const groups = groupByReading(filings);
       items.push({
         title: "The labs do not agree",
-        text: `${list(groups)}. ClinVar does not pick a side, and neither does ReRead.`,
+        text: `${groups}. ClinVar does not pick a side, and neither does ReRead.`,
       });
     } else if (now.stars === 1 && filings.length <= 2) {
       items.push({
         title: "This rests on one lab",
         text: `Only ${filings[0]?.lab ?? "one lab"} has filed a reading with its criteria. A second opinion could change it.`,
       });
-    } else if (now.stars === 0) {
+    } else if (now.stars === 0 && filings.length > 0) {
       items.push({
         title: "No criteria were given",
         text: "The filings behind this reading do not say which rules were used, so ClinVar gives it no stars.",
@@ -628,7 +751,17 @@ export function cautionsFor(
       });
     }
     const special = /low penetrance|risk (allele|factor)|drug response|affects|association|protective/i.exec(now.description);
-    if (special) {
+    if (now.band === "other" && filings.length > 0) {
+      items.push({
+        title: "The label is not the whole story",
+        text: `ClinVar shows “${now.description}” because that filing has the most stars, and it is not about disease. About disease, ${groupByReading(filings)}.`,
+      });
+    } else if (now.band === "other") {
+      items.push({
+        title: "The reading is not about disease",
+        text: `ClinVar's wording is “${now.description}”. It does not say that the change causes a disease, or that it is harmless.`,
+      });
+    } else if (special) {
       items.push({
         title: "The reading comes with a qualifier",
         text: `ClinVar's full wording is “${now.description}”. The part about ${special[0].toLowerCase()} changes what it means for a person, and is worth asking about.`,
@@ -649,10 +782,15 @@ export function cautionsFor(
   if (splice && splice.score >= 0.2 && effect?.codon) {
     items.push({
       title: "It may also disturb splicing",
-      text: `SpliceAI gives a ${splice.effect} score of ${splice.score.toFixed(2)}, ${count(Math.abs(splice.distance), "letter")} away. Scores from 0.2 up are worth a closer look, so the swapped amino acid may not be the whole story.`,
+      text: `SpliceAI gives ${withArticle(splice.effect)} score of ${splice.score.toFixed(2)}, ${count(Math.abs(splice.distance), "letter")} away. Scores from 0.2 up are worth a closer look, so ${effect.codon.from === effect.codon.to ? "it may matter even though it leaves the protein's code alone" : "what it does to the protein may not be the whole story"}.`,
     });
   }
-  if (population && population !== "absent") {
+  if (hardlyRead(facts) && population && population !== "absent") {
+    items.push({
+      title: "gnomAD could hardly read this spot",
+      text: `It got a clear view of only ${number(population.total)} gene copies here, against more than 100,000 almost everywhere else. Spots like this also produce false finds, so how common the change is remains open.`,
+    });
+  } else if (population && population !== "absent") {
     const share = population.count / population.total;
     if (now && now.band === "pathogenic" && share > 0.001) {
       items.push({
@@ -674,7 +812,13 @@ export function cautionsFor(
       text: `ClinVar could not serve the version from ${onDay(day)}. The labs are compared with version ${past.snapshot.version}, of ${onDay(past.snapshot.updated)}. The reading itself comes from ClinVar's own list of dates and is exact.`,
     });
   }
-  if (verdict.kind === "unfiled") {
+  if (facts.subject?.place?.chr === "MT") {
+    items.push({
+      title: "It matters how many mitochondria carry it",
+      text: "A cell holds hundreds to thousands of copies of this DNA, and the change can be in all of them or in a few. That share can differ between blood and muscle, and it decides much of what the change does.",
+    });
+  }
+  if (verdict.kind === "unfiled" || now?.band === "none") {
     items.push({
       title: "No reading is not good news or bad news",
       text: "It only means no lab has published one. If it was found in a test, the lab that found it has its own reading and can be asked for it.",
@@ -688,8 +832,8 @@ function panelName(lab: string): string {
   return /panel$/i.test(lab) ? `the ${lab.replace(/^the /i, "")}` : lab;
 }
 
-/** "Fulgent Genetics and Color Diagnostics say uncertain significance" */
-function groupByReading(rows: readonly LabRow[]): string[] {
+/** "Fulgent Genetics and Ambry Genetics say uncertain significance; OMIM says pathogenic" */
+function groupByReading(rows: readonly LabRow[]): string {
   const groups = new Map<string, string[]>();
   for (const row of rows) {
     const reading = shortReading(row.after!.description).toLowerCase();
@@ -701,7 +845,8 @@ function groupByReading(rows: readonly LabRow[]): string[] {
       const names = [...new Set(labs)];
       const shown = names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} others`] : names;
       return `${list(shown)} ${names.length === 1 ? "says" : "say"} ${reading}`;
-    });
+    })
+    .join("; ");
 }
 
 /* -- What to ask ----------------------------------------------------------- */
@@ -786,23 +931,32 @@ function writeCard(
   };
 }
 
-/** A letter someone can print, complete and send. */
-export function letterFor(facts: Partial<Facts>, verdict: Verdict, questions: readonly string[], day: string, today: string): string[] {
+/** A letter someone can print, complete and send. `day` is null when the date of the report is not known. */
+export function letterFor(facts: Partial<Facts>, verdict: Verdict, questions: readonly string[], day: string | null, today: string): string[] {
   const { subject, history } = facts;
   if (!subject) return [];
-  const change = [subject.gene, subject.coding].filter(Boolean).join(" ");
+  const gene = subject.geneAsked ? `${subject.geneAsked} (officially ${subject.gene})` : subject.gene;
+  const change = [gene, subject.coding].filter(Boolean).join(" ");
   const protein = subject.protein ? ` (${subject.protein})` : "";
   const lines = [
     onDay(today),
     "To the laboratory or clinic that issued my genetic test report",
-    `My report, dated around ${inMonth(day)}, lists the variant ${change}${protein}, on transcript ${subject.transcript ?? "not stated"}.`,
+    subject.alias
+      ? `My report${day ? `, dated around ${inMonth(day)},` : ""} lists the variant ${gene} ${subject.alias.coding}. On transcript ${subject.transcript} the same change is ${subject.coding}${protein}.`
+      : `My report${day ? `, dated around ${inMonth(day)},` : ""} lists the variant ${change}${protein}, on transcript ${subject.transcript ?? "not stated"}.`,
   ];
-  if (history && verdict.before) {
-    lines.push(
-      `At that time the public database ClinVar read this variant as “${verdict.before.text}”. Since ${verdict.since ? onDay(verdict.since) : "then"} it has read it as “${verdict.after.text}” (record ${subject.accession}.${history.now.version}, review status: ${history.now.reviewStatus}).`,
-    );
-  } else if (history) {
-    lines.push(`The public database ClinVar reads this variant as “${verdict.after.text}” (record ${subject.accession}.${history.now.version}, review status: ${history.now.reviewStatus}).`);
+  if (history) {
+    const { before, after } = verdict;
+    const since = verdict.since ? onDay(verdict.since) : null;
+    const source = `(record ${subject.accession}.${history.now.version}, review status: ${history.now.reviewStatus})`;
+    if (verdict.kind === "unfiled") lines.push(`The public database ClinVar lists this variant ${source}, but gives no reading of it for inherited disease.`);
+    else if (!before) lines.push(`The public database ClinVar reads this variant as “${after.text}” ${source}.`);
+    else if (day) {
+      lines.push(`At that time the public database ClinVar read this variant as “${before.text}”. Since ${since ?? "then"} it has read it as “${after.text}” ${source}.`);
+    } else {
+      const now = since ? `Since ${since} it has read it` : "Now it reads it";
+      lines.push(`The public database ClinVar used to read this variant as “${before.text}”. ${now} as “${after.text}” ${source}.`);
+    }
   } else {
     lines.push("I could not find this variant in the public database ClinVar.");
   }

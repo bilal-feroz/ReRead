@@ -1,7 +1,7 @@
 /** A change too long to spell out letter by letter: how far it reaches, and which exons it touches. */
 
 import type { GeneModel } from "./model";
-import { capital, count } from "./say";
+import { capital, count, onChromosome } from "./say";
 
 export interface Extent {
   chr: string;
@@ -44,7 +44,7 @@ export function describeExtent(extent: Extent): string {
 
 function whereIs(extent: Extent): string {
   const { model, start, stop } = extent;
-  if (!model) return `on chromosome ${extent.chr}`;
+  if (!model) return onChromosome(extent.chr);
   const touched = exonsIn(extent);
   const total = model.exons.length;
   if (!touched) {

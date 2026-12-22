@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { lastDayItDiffered, periodsOf, readingOn } from "@/genome/history";
+import { dayToCompare, lastDayItDiffered, periodsOf, readingOn } from "@/genome/history";
 
 const periods = periodsOf({
   created: "2018-03-26",
@@ -27,6 +27,14 @@ describe("the life of a reading", () => {
     expect(readingOn(periods, "2019-02-18")?.description).toBe("Pathogenic/Likely pathogenic");
     expect(readingOn(periods, "2026-05-08")?.band).toBe("uncertain");
     expect(readingOn(periods, "2030-01-01")?.band).toBe("uncertain");
+  });
+
+  it("compares with the last day that differed, or else with one a few years ago", () => {
+    expect(dayToCompare(periods, "2026-12-22")).toEqual({ day: "2026-05-07", chosen: "last-change" });
+    const steady = (created: string) => periodsOf({ created, description: "Benign", past: [] });
+    expect(dayToCompare(steady("2015-06-29"), "2026-12-22")).toEqual({ day: "2023-12-22", chosen: "some-years" });
+    expect(dayToCompare(steady("2025-11-02"), "2026-12-22").day).toBe("2025-11-02");
+    expect(dayToCompare(steady("2015-06-29"), "2028-02-29").day).toBe("2025-03-01");
   });
 
   it("starts a leap day right", () => {

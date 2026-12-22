@@ -19,6 +19,9 @@ export interface PanelReview {
 interface Raw {
   variantInterpretations?: {
     uuid?: string;
+    /** The number of the record in ClinVar. About one review in fifteen has none. */
+    variationId?: string | null;
+    hgvs?: string[];
     publishedDate?: string;
     condition?: { label?: string };
     evidenceLinks?: { "@id"?: string }[];
@@ -29,14 +32,18 @@ interface Raw {
   }[];
 }
 
-export async function panelReviews(hgvs: string, signal?: AbortSignal): Promise<PanelReview[]> {
+/** Finds the reviews of a variant by its number in ClinVar, which does not depend on how it is spelled, or by its name. */
+export async function panelReviews(by: { variation: string } | { hgvs: string }, signal?: AbortSignal): Promise<PanelReview[]> {
   const answer = await askJson<Raw>({
     source: "ClinGen",
-    url: `${API}?hgvs=${encodeURIComponent(hgvs)}`,
+    url: "variation" in by ? `${API}?variationId=${by.variation}` : `${API}?hgvs=${encodeURIComponent(by.hgvs)}`,
     keep: 3600,
     signal,
   });
   return (answer.variantInterpretations ?? []).flatMap((review) => {
+    // Asked for 586, ClinGen also returns 12586 and 44586.
+    const exact = "variation" in by ? review.variationId === by.variation : review.hgvs?.includes(by.hgvs);
+    if (!exact) return [];
     const guideline = review.guidelines?.[0];
     const agent = guideline?.agents?.[0];
     if (!guideline?.outcome?.label) return [];

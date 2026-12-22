@@ -4,6 +4,7 @@
  */
 
 import { aminoAcid, readPastedDna, type PastedDna } from "./dna";
+import { capital, chromosome, number } from "./say";
 
 export type Query =
   | { kind: "empty" }
@@ -120,20 +121,24 @@ function parsePosition(text: string): Query | null {
   const accession = /^NC_0*(\d+)\.\d+:g\.(\d+)(?:_(\d+))?(?:([acgt]+)>([acgt]+))?$/i;
   const dashed = new RegExp(`^${CHROMOSOME}[-:\\s]([\\d,]+)[-:\\s]+([acgt]+)[-:\\s>/]+([acgt]+)$`, "i");
   const plain = new RegExp(`^${CHROMOSOME}:([\\d,]+)(?:-([\\d,]+))?$`, "i");
-  const number = (value: string) => Number(value.replace(/,/g, ""));
+  // "MT-TL1 m.3243A>G": the position is enough, whatever stands before it.
+  const mitochondrial = /^(?:[a-z0-9_.()-]+[\s:]+)?m\.(\d+)([acgt])>([acgt])$/i;
+  const digits = (value: string) => Number(value.replace(/,/g, ""));
 
   const named = accession.exec(text);
   if (named) {
     const index = Number(named[1]);
     const chr = index === 23 ? "X" : index === 24 ? "Y" : String(index);
-    return at(chr, number(named[2]!), named[3], named[4], named[5]);
+    return at(chr, digits(named[2]!), named[3], named[4], named[5]);
   }
   const g = genomic.exec(text);
-  if (g) return at(g[1]!, number(g[2]!), g[3], g[4], g[5]);
+  if (g) return at(g[1]!, digits(g[2]!), g[3], g[4], g[5]);
+  const m = mitochondrial.exec(text);
+  if (m) return at("MT", Number(m[1]), undefined, m[2], m[3]);
   const d = dashed.exec(text);
-  if (d) return at(d[1]!, number(d[2]!), undefined, d[3], d[4]);
+  if (d) return at(d[1]!, digits(d[2]!), undefined, d[3], d[4]);
   const p = plain.exec(text);
-  if (p) return at(p[1]!, number(p[2]!), p[3], undefined, undefined);
+  if (p) return at(p[1]!, digits(p[2]!), p[3], undefined, undefined);
   return null;
 
   function at(chr: string, start: number, stop?: string, ref?: string, alt?: string): Query {
@@ -141,7 +146,7 @@ function parsePosition(text: string): Query | null {
       kind: "position",
       chr: chr.toUpperCase().replace(/^M$/, "MT"),
       start,
-      stop: stop ? number(stop) : start + Math.max(0, (ref?.length ?? 1) - 1),
+      stop: stop ? digits(stop) : start + Math.max(0, (ref?.length ?? 1) - 1),
       ref: ref?.toUpperCase() ?? null,
       alt: alt?.toUpperCase() ?? null,
     };
@@ -186,7 +191,7 @@ export function describeQuery(query: Query): string | null {
     case "change":
       return [query.gene ?? query.transcript, query.change].filter(Boolean).join(" ");
     case "position":
-      return `Chromosome ${query.chr}, position ${query.start.toLocaleString("en-US")}`;
+      return `${capital(chromosome(query.chr))}, position ${number(query.start)}`;
     case "gene":
       return `${query.symbol}, a gene`;
     case "dna":

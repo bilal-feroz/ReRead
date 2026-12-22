@@ -2,8 +2,8 @@
 
 import type { Difference, Match, Reference, ReferenceGene } from "./align";
 import { AMINO_ACIDS, code3 } from "./dna";
-import { nameFrameshift, rereadCodon, rereadFrame } from "./effect";
-import { describeLetter, nearestJunction } from "./model";
+import { nameCodon, nameFrameshift, rereadCodon, rereadFrame } from "./effect";
+import { describeLetter, nearestJunction, outsideBy } from "./model";
 import { capital, count, number } from "./say";
 
 export interface Effect {
@@ -32,6 +32,8 @@ function outside(gene: ReferenceGene, position: number, label: string, exon: num
     if (!gene.cds) return `In exon ${exon}, in a gene that makes no protein`;
     return label.startsWith("c.-") ? "Before the start of the protein" : "After the end of the protein";
   }
+  const beyond = outsideBy(gene, position);
+  if (beyond !== 0) return beyond < 0 ? "Before the start of the gene" : "After the end of the gene";
   const edge = nearestJunction(gene, position);
   if (!edge) return "Between exons";
   const away = Math.abs(edge.distance);
@@ -43,10 +45,10 @@ function swapped(coding: string, at: number, observed: string): Effect {
   const change = rereadCodon(coding, at, observed);
   if (!change) return { protein: null, words: "In the last, incomplete codon" };
   const place = change.number;
-  if (change.from === change.to) return { protein: `p.${code3(change.from)}${place}=`, words: "Leaves the protein as it is" };
-  if (place === 1) return { protein: "p.Met1?", words: "Takes away the start of the protein" };
-  if (change.from === "*") return { protein: null, words: "Takes away the stop at the end of the protein" };
-  const protein = `p.${code3(change.from)}${place}${code3(change.to)}`;
+  const protein = nameCodon(change);
+  if (change.from === change.to) return { protein, words: "Leaves the protein as it is" };
+  if (place === 1) return { protein, words: "Takes away the start of the protein" };
+  if (change.from === "*") return { protein, words: "Takes away the stop at the end of the protein" };
   if (change.to === "*") {
     return { protein, words: `Stops the protein at residue ${number(place)} of ${number(coding.length / 3 - 1)}` };
   }

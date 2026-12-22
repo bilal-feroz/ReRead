@@ -31,7 +31,7 @@ export function Periods({ panel, today }: { panel: Of<"periods">; today: string 
       </thead>
       <tbody>
         {[...periods].reverse().map((period) => {
-          const here = day >= period.from && (period.to === null || day <= period.to);
+          const here = day !== null && day >= period.from && (period.to === null || day <= period.to);
           return (
             <tr key={period.from} data-here={here || undefined}>
               <td>
@@ -267,7 +267,7 @@ export function Papers({ panel }: { panel: Of<"papers"> }) {
               {paper.fresh && (
                 <span className={styles.fresh}>
                   <Caret size={10} />
-                  New since your report
+                  {panel.dated ? "New since your report" : "New since then"}
                 </span>
               )}
               {[paper.authors, paper.journal, paper.year].filter(Boolean).join(", ")}

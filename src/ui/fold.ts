@@ -1,6 +1,6 @@
 /** Folds the stream of events into the state the page draws. */
 
-import type { AgentId, Choice, Edit, Facts, Timed } from "@/agents/facts";
+import type { AgentId, Choice, Edit, Facts, MainName, Timed } from "@/agents/facts";
 import type { SourceName } from "@/sources/http";
 
 export interface CallRecord {
@@ -32,7 +32,7 @@ export interface Reading {
   agents: AgentState[];
   facts: Partial<Facts>;
   edit: Edit | null;
-  choices: { asked: string; items: Choice[] } | null;
+  choices: { asked: string; items: Choice[]; main?: MainName } | null;
   stop: { reason: "not-found" | "failed"; message: string } | null;
   ms: number;
 }
@@ -98,7 +98,7 @@ export function fold(reading: Reading, event: Timed): Reading {
       next.edit = event.edit;
       return next;
     case "choices":
-      next.choices = { asked: event.asked, items: event.items };
+      next.choices = { asked: event.asked, items: event.items, main: event.main };
       next.status = "stopped";
       return next;
     case "stop":

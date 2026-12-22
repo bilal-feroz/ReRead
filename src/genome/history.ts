@@ -53,6 +53,20 @@ export function readingOn(periods: readonly Period[], day: string): Period | nul
   return periods.find((period) => period.to === null || day <= period.to) ?? null;
 }
 
+/** How far back to look when no date was given and the reading never changed. */
+const YEARS_BACK = 3;
+
+/** The day to compare today with when nobody gave one: the last that differed, or one a few years ago. */
+export function dayToCompare(periods: readonly Period[], today: string): { day: string; chosen: "last-change" | "some-years" } {
+  const differed = lastDayItDiffered(periods);
+  if (differed) return { day: differed, chosen: "last-change" };
+  const back = new Date(`${today}T00:00:00Z`);
+  back.setUTCFullYear(back.getUTCFullYear() - YEARS_BACK);
+  const earlier = back.toISOString().slice(0, 10);
+  const first = periods[0]?.from ?? today;
+  return { day: earlier > first ? earlier : first, chosen: "some-years" };
+}
+
 /**
  * The most recent day on which the record stood on another side than today, if
  * there ever was one. Times when no lab had given a reading do not count.

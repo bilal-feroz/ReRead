@@ -1,7 +1,8 @@
 /** Names that cannot be right are turned down with the reason, from the bundled genome alone. */
 import { describe, expect, it, vi } from "vitest";
 
-import { resolve, type Call } from "@/agents/resolve";
+import type { Call } from "@/agents/genome";
+import { resolve } from "@/agents/resolve";
 import { parseQuery } from "@/genome/query";
 
 vi.mock("@/sources/clinvar", async (original) => ({

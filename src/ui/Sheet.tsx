@@ -10,7 +10,7 @@ import { useCallback, useState } from "react";
 import { ArrowRight, Check, Download, Link2, RotateCcw } from "lucide-react";
 
 import { letterFor, type Card, type Composition } from "@/agents/compose";
-import type { Choice } from "@/agents/facts";
+import type { Choice, MainName } from "@/agents/facts";
 import { FEATURED } from "@/data/featured";
 import { shortReading } from "@/genome/reading";
 import { count, onDay } from "@/genome/say";
@@ -29,7 +29,8 @@ export interface SheetProps {
   reading: Reading;
   composition: Composition;
   origin: Origin | null;
-  day: string;
+  /** The day of the report, or null if it is not known. */
+  day: string | null;
   today: string;
   /** Asks again, the same way. */
   onAgain: () => void;
@@ -60,7 +61,7 @@ export function Sheet({ reading, composition, origin, day, today, onAgain, onLiv
       )}
       {agents.length > 0 && <Trace reading={reading} origin={origin} />}
       {origin && !stop && <Provenance origin={origin} status={status} onLive={onLive} onAgain={onAgain} />}
-      {choices && <Choices asked={choices.asked} items={choices.items} onPick={onPick} />}
+      {choices && <Choices {...choices} onPick={onPick} />}
       {stop && <Stopped reading={reading} onAgain={onAgain} onPick={onPick} />}
       {!choices &&
         !stop &&
@@ -113,6 +114,7 @@ function Section({
           {card.panels.map((panel, index) => (
             <PanelView key={`${panel.kind}${index}`} panel={panel} today={today} onPick={onPick} onPrint={onPrint} />
           ))}
+          {state === "working" && call && <p className={styles.pending}>{`Still asking ${call.source} for ${call.what}`}</p>}
         </div>
       ) : state === "failed" ? (
         <div className={styles.failed}>
@@ -164,33 +166,60 @@ function Provenance({
 
 /* -- More than one match ------------------------------------------------------ */
 
-function Choices({ asked, items, onPick }: { asked: string; items: readonly Choice[]; onPick: (text: string) => void }) {
+function Choices({
+  asked,
+  items,
+  main,
+  onPick,
+}: {
+  asked: string;
+  items: readonly Choice[];
+  main?: MainName;
+  onPick: (text: string) => void;
+}) {
+  const option = (key: string, band: Choice["band"], name: string, about: string, pick: string) => (
+    <li key={key}>
+      <button type="button" onClick={() => onPick(pick)}>
+        <Chip band={band} />
+        <span className={styles.choice}>
+          <span className="mono">{name}</span>
+          <span>{about}</span>
+        </span>
+        <ArrowRight size={16} strokeWidth={1.5} aria-hidden />
+      </button>
+    </li>
+  );
   return (
     <section className={styles.section}>
       <header className={styles.head}>
-        <h2>{count(items.length, "change")} fit that name</h2>
+        <h2>{count(items.length + (main ? 1 : 0), "change")} fit that name</h2>
       </header>
       <div className={styles.body}>
-        <p className={styles.lede}>ClinVar has more than one record for {asked}. Pick the one printed on the report.</p>
+        <p className={styles.lede}>
+          {main
+            ? `Nobody has filed ${main.change} on ${main.transcript}, the main transcript of ${main.gene}. Counted along other transcripts, the same name means ${items.length === 1 ? "another change" : "other changes"}. Pick the transcript printed on the report.`
+            : `ClinVar has more than one record for ${asked}. Pick the one printed on the report.`}
+        </p>
         <ul className={styles.choices}>
-          {items.map((item) => (
-            <li key={item.id}>
-              <button type="button" onClick={() => onPick(`VCV${item.id.padStart(9, "0")}`)}>
-                <Chip band={item.band} />
-                <span className={styles.choice}>
-                  <span className="mono">{[item.gene, item.coding ?? item.name].filter(Boolean).join(" ")}</span>
-                  <span>
-                    {[item.protein, shortReading(item.description)].filter(Boolean).join(", ")}
-                  </span>
-                </span>
-                <ArrowRight size={16} strokeWidth={1.5} aria-hidden />
-              </button>
-            </li>
-          ))}
+          {/* A change known only by what it does to the protein cannot be read from the letters. */}
+          {main?.change.startsWith("c.") &&
+            option("main", "none", main.transcript, "The main transcript, not filed in ClinVar", `${main.transcript}(${main.gene}):${main.change}`)}
+          {items.map(({ id, gene, coding, name, protein, description, band, along }) => {
+            const record = [gene, coding ?? name].filter(Boolean).join(" ");
+            const about = [protein, shortReading(description)].filter(Boolean).join(", ");
+            const pick = `VCV${id.padStart(9, "0")}`;
+            return along ? option(id, band, transcripts(along), `Filed as ${record}, ${about}`, pick) : option(id, band, record, about, pick);
+          })}
         </ul>
       </div>
     </section>
   );
+}
+
+/** "NM_001408461.1 and 3 others" */
+function transcripts(along: readonly string[]): string {
+  const [first = "", ...rest] = [...along].sort((a, b) => Number(/^N[MP]_/.test(b)) - Number(/^N[MP]_/.test(a)));
+  return rest.length === 0 ? first : `${first} and ${count(rest.length, "other")}`;
 }
 
 /* -- No reading --------------------------------------------------------------- */
