@@ -81,6 +81,11 @@
   white-space: nowrap;
 }
 
+/* The marker's line would run into the first letter. */
+.period[data-beside] span {
+  left: 6px;
+}
+
 .year {
   position: absolute;
   top: calc(100% + 8px);

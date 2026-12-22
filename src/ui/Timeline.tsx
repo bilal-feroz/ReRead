@@ -18,6 +18,8 @@ export interface TimelineProps {
   start: string;
   today: string;
   day: string;
+  /** The reader was not sure of the date, so the day is one ReRead picked. */
+  guessed: boolean;
   playing: boolean;
   marker: RefObject<HTMLDivElement | null>;
   /** While the handle moves. */
@@ -27,7 +29,7 @@ export interface TimelineProps {
   onReplay: () => void;
 }
 
-export function Timeline({ periods, start, today, day, playing, marker, onMove, onSettle, onReplay }: TimelineProps) {
+export function Timeline({ periods, start, today, day, guessed, playing, marker, onMove, onSettle, onReplay }: TimelineProps) {
   const track = useRef<HTMLDivElement>(null);
   const width = useWidth(track);
   const [held, setHeld] = useState(false);
@@ -88,6 +90,7 @@ export function Timeline({ periods, start, today, day, playing, marker, onMove, 
               key={period.from}
               className={styles.period}
               data-band={period.band}
+              data-beside={Math.abs(((from - at) / 100) * width) < 4 || undefined}
               style={{ left: `${from}%`, width: `max(3px, calc(${to - from}% - 2px))` }}
               title={`${shortReading(period.description)}, ${onDay(period.from)} to ${period.to ? onDay(period.to) : "today"}`}
             >
@@ -110,7 +113,7 @@ export function Timeline({ periods, start, today, day, playing, marker, onMove, 
           style={{ left: `${at}%` }}
           role="slider"
           tabIndex={0}
-          aria-label="Date of your report"
+          aria-label={guessed ? "Day to compare with" : "Date of your report"}
           aria-valuemin={0}
           aria-valuemax={total}
           aria-valuenow={Math.max(0, daysBetween(start, day))}
@@ -118,7 +121,7 @@ export function Timeline({ periods, start, today, day, playing, marker, onMove, 
           onKeyDown={press}
         >
           <span className={styles.tab}>
-            Your report, <b>{shortMonth(day)}</b>
+            {guessed ? "Compared with" : "Your report,"} <b>{shortMonth(day)}</b>
           </span>
         </div>
       </div>

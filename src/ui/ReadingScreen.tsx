@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { bandOn, compose } from "@/agents/compose";
 import type { Past } from "@/agents/facts";
+import { dayToCompare } from "@/genome/history";
 import { parseQuery } from "@/genome/query";
 import { endOfMonth } from "@/genome/say";
 
@@ -61,7 +62,9 @@ export function ReadingScreen({ asked, today, onRead, onAsk, onBack }: ReadingSc
   const history = facts.history ?? null;
   const asksFor = asked.since ? endOfMonth(asked.since, today) : null;
   const [moved, setMoved] = useState<{ for: Asked; day: string } | null>(null);
-  const day = (moved?.for === asked ? moved.day : null) ?? asksFor ?? facts.past?.day ?? null;
+  const guess = facts.past?.day ?? (history ? dayToCompare(history.periods, today).day : null);
+  const day = (moved?.for === asked ? moved.day : null) ?? asksFor ?? guess;
+  const guessed = !asksFor && moved?.for !== asked;
   const start = history ? (day && day < history.created ? day : history.created) : today;
   const replay = useReplay(history?.periods ?? NONE, start, today);
   const { play, hold, shown } = replay;
@@ -83,7 +86,7 @@ export function ReadingScreen({ asked, today, onRead, onAsk, onBack }: ReadingSc
       .catch(() => undefined);
   };
 
-  const composition = useMemo(() => compose(facts, day ?? today, today, reading.edit), [facts, day, today, reading.edit]);
+  const composition = useMemo(() => compose(facts, day ?? today, today, reading.edit, guessed), [facts, day, today, reading.edit, guessed]);
   const band = facts.history ? bandOn(facts, shown ?? today) : "none";
   const bands = useMemo(() => [band], [band]);
 
@@ -181,6 +184,7 @@ export function ReadingScreen({ asked, today, onRead, onAsk, onBack }: ReadingSc
             start={start}
             today={today}
             day={day}
+            guessed={guessed}
             playing={replay.playing}
             marker={replay.marker}
             onMove={(next) => {
@@ -197,7 +201,7 @@ export function ReadingScreen({ asked, today, onRead, onAsk, onBack }: ReadingSc
         reading={reading}
         composition={composition}
         origin={origin}
-        day={day ?? today}
+        day={guessed ? null : day}
         today={today}
         onAgain={again}
         onLive={() => onRead({ text: asked.text, since: asked.since, live: true })}
