@@ -76,6 +76,17 @@ describe("asking a public database", () => {
     expect(silent.fetch).toHaveBeenCalledTimes(1);
   });
 
+  it("counts all its tries as one wait", async () => {
+    const slow = (seconds: number) => () =>
+      new Promise<Response>((resolve) => void setTimeout(() => resolve(new Response("", { status: 503 })), seconds * 1000));
+    const ask20 = (retries: number) => ask({ source: "Ensembl", url: place(), timeout: 20_000, retries });
+    const { times } = answers(slow(12), slow(7.5), good);
+    expect(await outcome(ask20(3))).toContain("Ensembl could not answer");
+    expect(times).toHaveLength(2);
+    answers(slow(12), good);
+    expect(await outcome(ask20(3))).toBe("fine");
+  });
+
   it("remembers a good answer and forgets a failure", async () => {
     const url = place();
     const { fetch } = answers(() => new Response("", { status: 404 }), good);

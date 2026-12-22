@@ -50,8 +50,12 @@ Say what evidence is there now that was not there before, and which lab says so.
 
 let client: Anthropic | null = null;
 
+/** Milliseconds for the whole answer. A public host may cut a reading off after a minute. */
+const PATIENCE = 40_000;
+
 export async function edit(facts: Partial<Facts>, day: string, today: string, signal?: AbortSignal): Promise<Edit> {
-  client ??= new Anthropic({ maxRetries: 1, timeout: 40_000 });
+  client ??= new Anthropic({ maxRetries: 1, timeout: PATIENCE });
+  const limit = AbortSignal.timeout(PATIENCE);
   const material = materialFor(facts, day, today);
   let draft: Draft | null = null;
   let model = MODEL;
@@ -66,14 +70,14 @@ export async function edit(facts: Partial<Facts>, day: string, today: string, si
         messages: [{ role: "user", content: JSON.stringify(material) }],
         output_config: { effort: "medium", format: betaZodOutputFormat(Draft) },
       },
-      { signal },
+      { signal: signal ? AbortSignal.any([signal, limit]) : limit },
     );
     if (response.stop_reason === "end_turn") draft = response.parsed_output;
     model = response.model;
   } catch (error) {
     if (signal?.aborted) throw error;
     if (error instanceof Anthropic.RateLimitError) throw new SourceError("Claude", "busy");
-    if (error instanceof Anthropic.APIConnectionTimeoutError) throw new SourceError("Claude", "timeout");
+    if (limit.aborted || error instanceof Anthropic.APIConnectionTimeoutError) throw new SourceError("Claude", "timeout");
     if (error instanceof Anthropic.APIConnectionError) throw new SourceError("Claude", "unreachable");
     if (error instanceof Anthropic.APIError) throw new SourceError("Claude", "refused", error.status ? `status ${error.status}` : undefined);
     // A reply that was cut off or did not match the form cannot be parsed.

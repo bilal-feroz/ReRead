@@ -7,6 +7,7 @@
 export type SourceName =
   | "ClinVar"
   | "ClinGen"
+  | "RefSeq"
   | "Ensembl"
   | "gnomAD"
   | "PubMed"
@@ -18,6 +19,8 @@ export class SourceError extends Error {
     readonly source: SourceName,
     readonly reason: "timeout" | "busy" | "refused" | "unreachable" | "unreadable",
     detail?: string,
+    /** What the source itself said about it, if anything. */
+    readonly said = "",
   ) {
     super(
       {
@@ -94,6 +97,7 @@ export interface Ask {
   source: SourceName;
   url: string;
   body?: string;
+  /** Milliseconds the source may take to answer, all tries together. */
   timeout?: number;
   retries?: number;
   /** Seconds to remember a good answer. */
@@ -131,17 +135,23 @@ export async function askJson<T>(request: Ask): Promise<T> {
 /** How often a request that was turned away for haste is tried again. */
 const PATIENCE = 3;
 
+/** With less time than this left, another try is not worth making. */
+const TOO_SHORT = 1000;
+
 async function fetchText({ source, url, body, timeout = 12_000, retries = 1, signal }: Ask): Promise<string> {
   const target = new URL(url);
   const gate = gateFor(target);
   if (target.hostname === "eutils.ncbi.nlm.nih.gov" && process.env.NCBI_API_KEY) {
     target.searchParams.set("api_key", process.env.NCBI_API_KEY);
   }
+  let left = timeout;
   let hiccups = 0;
   let refusals = 0;
   for (;;) {
     signal?.throwIfAborted();
     const leave = await gate.enter();
+    const began = Date.now();
+    const again = () => hiccups <= retries && left - (Date.now() - began) > TOO_SHORT;
     try {
       const response = await fetch(target, {
         method: body ? "POST" : "GET",
@@ -151,7 +161,7 @@ async function fetchText({ source, url, body, timeout = 12_000, retries = 1, sig
           "User-Agent": "reread/1.0",
           ...(body ? { "Content-Type": "application/json" } : {}),
         },
-        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeout)]) : AbortSignal.timeout(timeout),
+        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(left)]) : AbortSignal.timeout(left),
         cache: "no-store",
       });
       if (response.ok) return await response.text();
@@ -163,14 +173,18 @@ async function fetchText({ source, url, body, timeout = 12_000, retries = 1, sig
         continue;
       }
       hiccups += 1;
-      if (response.status < 500 || hiccups > retries) throw new SourceError(source, "refused", `status ${response.status}`);
+      if (response.status < 500 || !again()) {
+        const said = await response.text().catch(() => "");
+        throw new SourceError(source, "refused", `status ${response.status}`, said.slice(0, 500));
+      }
     } catch (error) {
       if (signal?.aborted || error instanceof SourceError) throw error;
       // A source that was silent for the whole limit will rarely answer the second time.
       if ((error as Error).name === "TimeoutError") throw new SourceError(source, "timeout");
       hiccups += 1;
-      if (hiccups > retries) throw new SourceError(source, "unreachable");
+      if (!again()) throw new SourceError(source, "unreachable");
     } finally {
+      left -= Date.now() - began;
       leave();
     }
     await pause(500 * hiccups);
