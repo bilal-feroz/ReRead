@@ -1,0 +1,48 @@
+{
+  "name": "reread",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Look up a genetic variant, or paste DNA, and see how its reading has changed since your report was written.",
+  "author": "Bilal Feroz",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm run lint && npm test",
+    "data:drift": "node scripts/clinvar-drift.mjs",
+    "data:reference": "tsx scripts/build-reference.mts",
+    "data:residues": "tsx scripts/build-residues.mts",
+    "data:archive": "tsx scripts/build-archive.mts",
+    "data:validate": "tsx scripts/validate-history.mts",
+    "data:sculptures": "tsx scripts/build-sculptures.mts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.24.0",
+    "@fontsource-variable/atkinson-hyperlegible-mono": "^5.3.1",
+    "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
+    "fast-xml-parser": "^5.12.1",
+    "lucide-react": "^1.95.0",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

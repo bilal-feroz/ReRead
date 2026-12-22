@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+build/
+coverage/
+next-env.d.ts
+*.tsbuildinfo
+.vercel/
+.env*
+!.env.example
+.DS_Store
+*.log
+.claude/
+/scratch/
