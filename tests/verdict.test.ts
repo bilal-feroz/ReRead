@@ -1,0 +1,136 @@
+import { describe, expect, it } from "vitest";
+
+import { compose, letterFor, questionsFor, verdictOf } from "@/agents/compose";
+import type { Facts } from "@/agents/facts";
+import { followLabs } from "@/agents/labs";
+import { periodsOf } from "@/genome/history";
+
+import { filing } from "./filing";
+
+function record(created: string, description: string, past: [string, string][] = []): Partial<Facts> {
+  const periods = periodsOf({ created, description, past: past.map(([text, until]) => ({ description: text, until })) });
+  return {
+    subject: { id: "1", name: "a variant" } as Facts["subject"],
+    history: { created, periods, now: { description, band: periods.at(-1)!.band } as NonNullable<Facts["history"]>["now"] },
+  };
+}
+
+describe("the verdict", () => {
+  it("says what the reading was and what it is when it changed sides", () => {
+    const facts = record("2018-03-26", "Likely pathogenic", [["Uncertain significance", "2024-02-25"]]);
+    const verdict = verdictOf(facts, "2022-03-31")!;
+    expect(verdict).toMatchObject({ kind: "moved", since: "2024-02-26", before: { band: "uncertain" }, after: { band: "pathogenic" } });
+    expect(verdict.lines[0]).toBe("ClinVar changed its reading on 26 February 2024.");
+  });
+
+  it("mentions a time of disagreement in between", () => {
+    const facts = record("2018-03-26", "Benign", [
+      ["Uncertain significance", "2023-01-01"],
+      ["Conflicting classifications of pathogenicity", "2025-01-01"],
+    ]);
+    expect(verdictOf(facts, "2022-03-31")!.lines[1]).toBe("Before that, labs disagreed for 2 years.");
+  });
+
+  it("does not call a change of wording a move", () => {
+    const facts = record("2018-03-26", "Pathogenic", [["Likely pathogenic", "2024-02-25"]]);
+    expect(verdictOf(facts, "2022-03-31")!.kind).toBe("refined");
+  });
+
+  it("says when nothing changed, and when it changed back", () => {
+    expect(verdictOf(record("2018-03-26", "Pathogenic"), "2022-03-31")).toMatchObject({ kind: "same", before: null });
+    const back = record("2018-03-26", "Pathogenic", [
+      ["Pathogenic", "2023-01-01"],
+      ["Uncertain significance", "2024-01-01"],
+    ]);
+    const verdict = verdictOf(back, "2022-03-31")!;
+    expect(verdict.kind).toBe("same");
+    expect(verdict.lines[0]).toContain("though it said otherwise in between");
+  });
+
+  it("tells a remark that came and went from another reading", () => {
+    const conflict = "Conflicting classifications of pathogenicity";
+    const facts = record("2013-04-04", `${conflict}; risk factor`, [
+      [`${conflict}, risk factor`, "2019-08-13"],
+      [conflict, "2020-06-12"],
+    ]);
+    const verdict = verdictOf(facts, "2019-03-31")!;
+    expect(verdict).toMatchObject({ kind: "same", before: null });
+    expect(verdict.lines[0]).toContain("though its wording changed in between");
+    expect(verdictOf(facts, "2020-01-31")).toMatchObject({
+      kind: "refined",
+      before: { text: "Conflicting classifications" },
+      after: { text: "Conflicting classifications, risk factor" },
+    });
+  });
+
+  it("does not make up a reading for a day before there was one", () => {
+    const early = verdictOf(record("2020-01-01", "Pathogenic"), "2019-01-01")!;
+    expect(early).toMatchObject({ kind: "later", before: null });
+    const silent = verdictOf(record("2018-01-01", "Pathogenic", [["not provided", "2021-05-31"]]), "2020-01-01")!;
+    expect(silent).toMatchObject({ kind: "later", before: null });
+    expect(silent.lines[0]).toContain("1 June 2021");
+  });
+
+  it("says nothing as long as the record has not arrived", () => {
+    const { subject } = record("2020-01-01", "Pathogenic");
+    expect(verdictOf({ subject }, "2022-01-01")).toBeNull();
+    expect(verdictOf({}, "2022-01-01")).toBeNull();
+  });
+
+  it("does not take a missing record for good news", () => {
+    const verdict = verdictOf({ subject: { id: null, name: "x" } as Facts["subject"] }, "2022-01-01")!;
+    expect(verdict).toMatchObject({ kind: "unfiled", after: { band: "none" } });
+  });
+});
+
+describe("the count of labs", () => {
+  it("is the same in the sentence, the squares and the table", () => {
+    const facts = record("2018-03-26", "Pathogenic", [["Uncertain significance", "2024-02-25"]]);
+    const then = [filing("a", "Lab A", "Pathogenic"), filing("b", "Lab B", "Pathogenic"), filing("c", "Lab C", "Uncertain significance"), filing("d", "Lab D", "Benign")];
+    const now = [
+      filing("a", "Lab A", "Established risk allele"),
+      filing("b", "Lab B", "Likely pathogenic"),
+      filing("c", "Lab C", "Uncertain significance"),
+      filing("e", "Lab E", "Pathogenic"),
+      filing("f", "Lab F", "not provided"),
+    ];
+    const snapshot = { version: 1, updated: "2022-03-30", description: "Uncertain significance", band: "uncertain", reviewStatus: "", stars: 1, evaluated: null, pmids: [] } as const;
+    facts.history!.now = { ...snapshot, submissions: now, pmids: [] };
+    facts.past = { day: "2022-03-31", chosen: "asked", snapshot: { ...snapshot, submissions: then, pmids: [] }, approximate: false, read: [] };
+    const card = compose(facts, "2022-03-31", "2026-12-22").cards.reasons!;
+    expect(card.lede).toBe("On 31 March 2022 the record held 4 filings from labs. Today it holds 4: 1 joined, 2 changed their reading and 1 withdrew.");
+    const labs = card.panels.find((panel) => panel.kind === "labs")!;
+    expect(labs.kind === "labs" && labs.rows.map((row) => `${row.lab} ${row.move}`)).toEqual(["Lab A moved", "Lab B moved", "Lab E joined", "Lab D left", "Lab C stayed"]);
+  });
+});
+
+describe("the computer predictions", () => {
+  const effect = (missing?: string): Partial<Facts> => ({
+    subject: { id: "1", name: "a variant" } as Facts["subject"],
+    effect: { predictions: null, missing, protein: null, codon: null, frame: null, decays: null },
+  });
+  const shown = (facts: Partial<Facts>) => compose(facts, "2022-03-31", "2026-12-22").cards.effect!.panels;
+
+  it("are said to be missing when the source did not answer", () => {
+    expect(shown(effect("Ensembl did not answer in time"))).toEqual([
+      { kind: "predictions", items: [], missing: "Ensembl did not answer in time" },
+    ]);
+  });
+
+  it("are left out when there are none to be had", () => {
+    expect(shown(effect())).toEqual([]);
+  });
+});
+
+describe("the letter", () => {
+  it("does not ask twice whether the lab has changed its reading", () => {
+    const facts = record("2018-03-26", "Likely pathogenic", [["Uncertain significance", "2024-02-25"]]);
+    const verdict = verdictOf(facts, "2022-03-31")!;
+    const questions = questionsFor(facts, verdict, followLabs(null, { submissions: [] } as never), "2022-03-31");
+    const letter = letterFor(facts, verdict, questions, "2022-03-31", "2026-12-22");
+    expect(questions[0]).toContain("Has your lab changed its reading too?");
+    expect(letter.filter((line) => /^\d\. /.test(line))).toHaveLength(questions.length - 1);
+    expect(letter.some((line) => line.startsWith("1. Which new evidence"))).toBe(true);
+    expect(letter.join(" ")).not.toContain("too?");
+  });
+});
