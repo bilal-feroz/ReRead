@@ -4,6 +4,8 @@ Your DNA stays the same. What it means can change.
 
 Enter a variant from an old genetic report, or paste a stretch of DNA. ReRead finds what science said about it on the day of the report, what it says today and which evidence moved it. The changed letter is shown in a 3D model of the DNA around it.
 
+**Try it: [reread-chi.vercel.app](https://reread-chi.vercel.app)**
+
 ![The reading of BRCA1 c.5056C>T. On the left, "Uncertain significance" is struck out and "Likely pathogenic" written in, above a white double helix with one base pair in copper. On the right, nine agents and what each of them found.](docs/reading.jpg)
 
 Made for [GenomeX: Decoding the Blueprint of Life](https://genomex.devpost.com/). ReRead reports what public records say. It is not a diagnosis and not medical advice.
