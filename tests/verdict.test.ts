@@ -31,6 +31,24 @@ describe("the verdict", () => {
     expect(verdictOf(facts, "2022-03-31")!.lines[1]).toBe("Before that, labs disagreed for 2 years.");
   });
 
+  it("tells the day a reading crossed over from the day it got today's words", () => {
+    // BRCA1 c.5096G>A, as ClinVar lists it.
+    const facts = record("2014-04-01", "Pathogenic", [
+      ["Conflicting classifications of pathogenicity", "2019-08-13"],
+      ["Pathogenic/Likely pathogenic", "2020-02-09"],
+    ]);
+    const verdict = verdictOf(facts, "2019-03-31")!;
+    expect(verdict).toMatchObject({ kind: "moved", since: "2020-02-10", crossed: "2019-08-14" });
+    expect(verdict.lines).toEqual(["ClinVar changed its reading on 14 August 2019, and has used today's wording since 10 February 2020."]);
+    const question = (chosen: "asked" | "last-change", day: string) =>
+      questionsFor({ ...facts, past: { day, chosen, snapshot: null, approximate: true, read: [] } }, verdict, [], day)[0];
+    expect(question("asked", "2019-03-31")).toContain("as pathogenic since 10 February 2020, and as conflicting classifications on 31 March 2019.");
+    expect(question("last-change", "2019-08-13")).toContain("and as conflicting classifications until 13 August 2019.");
+    const direct = record("2018-03-26", "Benign", [["Uncertain significance", "2024-02-25"]]);
+    direct.past = { day: "2024-02-25", chosen: "last-change", snapshot: null, approximate: true, read: [] };
+    expect(questionsFor(direct, verdictOf(direct, "2024-02-25")!, [], "2024-02-25")[0]).toContain("as benign since 26 February 2024, and as uncertain significance before that.");
+  });
+
   it("does not call a change of wording a move", () => {
     const facts = record("2018-03-26", "Pathogenic", [["Likely pathogenic", "2024-02-25"]]);
     expect(verdictOf(facts, "2022-03-31")!.kind).toBe("refined");

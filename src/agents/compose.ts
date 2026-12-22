@@ -45,6 +45,8 @@ export interface Verdict {
   move: Move;
   /** First day of the reading in force now. */
   since: string | null;
+  /** First day on today's side, if only the words have changed since. */
+  crossed?: string;
   lines: string[];
 }
 
@@ -218,15 +220,22 @@ function readVerdict({ subject, history }: Partial<Facts>, day: string): Verdict
       ],
     };
   }
-  const between = periods.filter((period) => period.from > then.from && period !== now && period.band !== then.band);
-  const lines = [`ClinVar changed its reading on ${onDay(now.from)}.`];
+  const last = periods.findLastIndex(({ band }) => band !== now.band && band !== "none");
+  const crossing = then.band === now.band ? now : periods.slice(last + 1).find(({ band }) => band === now.band)!;
+  const lines = [
+    crossing === now
+      ? `ClinVar changed its reading on ${onDay(now.from)}.`
+      : `ClinVar changed its reading on ${onDay(crossing.from)}, and has used today's wording since ${onDay(now.from)}.`,
+  ];
+  const between = periods.filter((period) => period.from > then.from && period.from < crossing.from && period.band !== then.band);
   if (between.length > 0) {
     const doubt = between.filter((period) => period.band === "conflicting");
     if (doubt.length > 0 && doubt.length === between.length) {
       lines.push(`Before that, labs disagreed for ${duration(doubt[0]!.from, doubt[doubt.length - 1]!.to!)}.`);
     }
   }
-  return { kind: move === "same-side" ? "refined" : "moved", before, after, move, since: now.from, lines };
+  const crossed = crossing === now ? undefined : crossing.from;
+  return { kind: move === "same-side" ? "refined" : "moved", before, after, move, since: now.from, crossed, lines };
 }
 
 /* -- Where it is ----------------------------------------------------------- */
@@ -737,10 +746,11 @@ export function cautionsFor(
         text: "The filings behind this reading do not say which rules were used, so ClinVar gives it no stars.",
       });
     }
-    if (verdict.since && verdict.kind !== "same" && daysBetween(verdict.since, today) < 120) {
+    const changed = verdict.crossed ?? verdict.since;
+    if (changed && verdict.kind !== "same" && daysBetween(changed, today) < 120) {
       items.push({
         title: "The reading is new",
-        text: `It changed ${duration(verdict.since, today)} ago. Labs that disagree may not have responded yet.`,
+        text: `It changed ${duration(changed, today)} ago. Labs that disagree may not have responded yet.`,
       });
     }
     const latest = now.submissions.filter((item) => hasReading(item) && item.evaluated).map((item) => item.evaluated!).sort().at(-1);
@@ -880,7 +890,9 @@ export function questionsFor(facts: Partial<Facts>, verdict: Verdict, rows: read
       ];
     }
     default: {
-      const earlier = facts.past?.chosen === "asked" ? `on ${onDay(day)}` : "before that";
+      // A day that ReRead picked because the reading changed on the next one.
+      const lastDay = facts.past?.chosen === "last-change" && facts.past.day === day;
+      const earlier = !lastDay ? `on ${onDay(day)}` : verdict.crossed ? `until ${onDay(day)}` : "before that";
       const first = `ClinVar has read ${change} as ${verdict.after.text.toLowerCase()} since ${verdict.since ? onDay(verdict.since) : "recently"}, and as ${verdict.before?.text.toLowerCase()} ${earlier}. Has your lab changed its reading too?`;
       const evidence = panel
         ? `Do you follow ${panelName(panel.lab)}, or do you weigh the evidence differently?`
