@@ -1,0 +1,179 @@
+# ReRead
+
+Your DNA stays the same. What it means can change.
+
+Enter a variant from an old genetic report, or paste a stretch of DNA. ReRead finds what science said about it on the day of the report, what it says today and which evidence moved it. The changed letter is shown in a 3D model of the DNA around it.
+
+![The reading of BRCA1 c.5056C>T. On the left, "Uncertain significance" is struck out and "Likely pathogenic" written in, above a white double helix with one base pair in copper. On the right, nine agents and what each of them found.](docs/reading.jpg)
+
+Made for [GenomeX: Decoding the Blueprint of Life](https://genomex.devpost.com/). ReRead reports what public records say. It is not a diagnosis and not medical advice.
+
+## The problem
+
+A genetic test finds a change in your DNA, and a lab decides what it means: harmful, harmless or uncertain. That reading goes into a report. Then the evidence moves on, because more people are sequenced, more experiments are done and more families are studied. The public record is updated. The report in the drawer is not.
+
+To see how often this happens, ReRead lines up every variant in two complete releases of ClinVar, the public archive where labs file their readings. In January 2023, 665,327 variants were uncertain. This is what had become of them by December 2026:
+
+| December 2026 | Variants | Share |
+|---|---:|---:|
+| Still uncertain | 565,992 | 85.1% |
+| Labs disagree | 67,691 | 10.2% |
+| Benign or likely benign | 17,472 | 2.6% |
+| Pathogenic or likely pathogenic | 5,518 | 0.8% |
+| Gone, or another kind of reading | 8,654 | 1.3% |
+
+About 1 in 7 has moved. It goes the other way too: 2,141 variants that were pathogenic then are uncertain now. Counted per patient the share is larger, because some variants are found in many people. One laboratory later reclassified 24.9% of the uncertain results it had reported [21]. There is no common rule for who has to look again, or who tells the patient [22, 23].
+
+## What it does
+
+**Look it up.** Type what the report says, and the month it was written if you know it.
+
+| You can enter | For example |
+|---|---|
+| A gene and a change | `BRCA1 c.5056C>T`, `HBB E7V`, `CFTR F508del` |
+| An rs number | `rs334` |
+| A ClinVar number | `VCV000531444` |
+| A place in the genome (GRCh38) | `17-43067626-G-A` |
+| A gene | `PALB2` |
+| Raw DNA, 20 to 24,000 letters | from any of 157 genes often tested for inherited disease |
+
+![The start page: a field for the variant or DNA, the date of the report, and six real variants to open. Beside it, the double helix with one base pair in copper.](docs/start.jpg)
+
+**Watch nine agents read.** Each one asks public databases one question and hands back facts as soon as it has them. The page is put together from those facts, so a swapped letter, a missing one, a splice site and a change nobody has filed each get a different page.
+
+**See the letter in its place.** The real sequence around the change stands on screen as a double helix. Colour appears only where there is a reading: copper for harmful, cobalt for harmless, white for uncertain, half black where labs disagree. Drag the marker along the timeline and the colour follows the record.
+
+**Take it back to the clinic.** ReRead ends with questions that fit what it found, and a letter you can print and send.
+
+![The labs' own notes, marked up like a proof: struck-out passages are gone, underlined ones are new. Below, the rules an expert panel applied, with their weight.](docs/evidence.jpg)
+
+## How it works
+
+### Nine agents, one job each
+
+An agent here is a small program with one question to answer and its own sources to ask. They work side by side. Every bar in their panel is a real request, as long as the time it took.
+
+| Agent | Job | Asks |
+|---|---|---|
+| Locator | Finds the variant and the letters around it | ClinVar, Ensembl |
+| Archivist | Lays out every reading the record ever had, and opens the version that was live on the day of the report | ClinVar |
+| Examiner | Follows each lab from then to now and marks up what changed in its notes | ClinVar, ClinGen |
+| Translator | Reads the gene again with the change in it, and collects predictions | Ensembl, UniProt |
+| Census | Counts the change among 807,162 people | gnomAD |
+| Surveyor | Looks up every change filed on the letters around it | ClinVar |
+| Librarian | Fetches the studies the labs cite | PubMed |
+| Skeptic | Holds the findings against each other and lists what does not fit | the others |
+| Scribe | Prepares the questions and the letter | the others |
+
+### Going back to the day of the report
+
+A ClinVar record keeps a list of its own former readings, each with the last day it was in place. Laid end to end they give the reading on any day since the record was made, from a single request. The labs' notes from that day sit in old versions of the record, so ReRead searches for the version that was live then and opens it.
+
+### Finding what moved it
+
+ReRead pairs each lab's filing from then with its filing now and marks up the two notes like a proofreader. It also lists the evidence codes of the ACMG and AMP guidelines [2] that a note names, and which of them are new. It never applies a rule itself: if no lab or expert panel wrote it down, it is not on the page.
+
+### Pasted DNA stays in the browser
+
+Pasted letters are compared with the reference genome on your own machine: short exact matches vote for a place, and a Smith-Waterman alignment [17] settles every letter. Only the names of the differences are looked up.
+
+![311 letters of DNA compared with BRCA1. Two letters differ: one benign, one likely pathogenic.](docs/dna.jpg)
+
+### The molecule
+
+Each atom sits where the fibre-diffraction model of B-DNA puts it [20], 36 degrees and 3.38 ångström from one base pair to the next. The surfaces are computed from those atoms once and shipped as meshes: about 70,000 triangles for each base pair in focus. Every frame draws 5.6 million, at a steady 144 frames per second on a laptop with an RTX 3050. When the view comes to rest, 144 exposures from slightly different points on the lens are averaged into one picture with true depth of field and soft shadows, and then drawing stops. Slower machines give up detail step by step, and it still runs without a graphics card.
+
+![The same helix with its atoms coloured by element, beside the amino acid swap from histidine to tyrosine and five computer predictions.](docs/protein.jpg)
+
+## Does it get the past right?
+
+This can be tested, because ClinVar keeps its monthly releases. We drew 400 variants at random from the release of January 2023, half of them variants whose reading has moved since. ReRead rebuilt the reading of 5 January 2023 for each from today's record alone and compared it with the old file.
+
+| | Agree with the old file |
+|---|---|
+| Moved since then | 200 of 200 |
+| Did not move | 197 of 197 |
+| Withdrawn since, could not be checked | 3 |
+
+With no miss in 397, the true error rate in such a half-and-half mix is below 0.8%, with 95% confidence. Repeat it with `npm run data:validate`, which takes about a minute and a half.
+
+## What it cannot tell
+
+- What a variant means for one person. That takes a medical and a family history, and a professional who knows both.
+- What a lab has concluded but not filed. ClinVar holds only what labs choose to submit.
+- Whether the newer reading is right. ReRead shows that it moved, and on what grounds.
+- Whether a letter in pasted DNA is a real difference or a reading error. A clinical lab has to confirm it.
+- Much about large deletions, repeats and rearrangements. They are shown as a stretch of the gene, not letter by letter.
+- How a change behaves together with others. Every variant is read on its own.
+
+## Run it
+
+You need Node 22.12 or newer. No key and no account.
+
+```bash
+npm install
+npm run dev
+```
+
+Then open http://localhost:3000. The examples on the start page are saved copies of readings made on 22 December 2026, labelled as such, and work even when a database is down. Everything else is read live and takes 10 to 30 seconds; the answer itself is there after about two.
+
+`npm run check` runs the types, the linter and 260 tests. `npm run build` and `npm start` serve the finished site.
+
+Two things are optional. Their settings go into `.env.local`, a copy of `.env.example`:
+
+- `NCBI_API_KEY` raises the limit for ClinVar and PubMed from 3 to 10 requests a second. Worth having for a public site.
+- Claude can explain in plain words why a reading moved. Sign in on your own machine and set `REREAD_CLAUDE=on`, or set a key:
+
+```bash
+ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+```
+
+### Where things are
+
+| Folder | What is in it |
+|---|---|
+| `src/agents` | The nine agents, what they hand over, and how a page is composed from it |
+| `src/genome` | Names, coordinates, alignment, codons and the history of a reading, all without a network |
+| `src/sources` | One file per public database, behind one shared rate limiter |
+| `src/scene` | The atoms, the sculpting, the porcelain and the camera |
+| `src/ui` | The screens |
+| `scripts` | Rebuilds every data file in the repository from its public source |
+
+## Use of AI
+
+- **Building it.** ReRead was built with Claude Code, an AI coding assistant by Anthropic. It wrote most of the code and text in this repository, to Bilal Feroz's brief.
+- **Inside it.** The nine agents are ordinary programs. By default no language model is involved. If whoever runs ReRead switches Claude on, it reads the labs' notes and explains in plain words why a reading moved. It never decides a reading. Ordinary code checks its text first: a quote has to stand word for word in the note it is credited to, a number has to appear in the facts, and what fails is left out. The card says when Claude wrote it.
+
+## Prior work and credits
+
+ReRead was written from scratch for GenomeX. The idea grew out of [VariantPulse](https://github.com/bilal-feroz/VariantPulse), an earlier project by Bilal Feroz and Awaiz Ahmed. No code was copied from it. What carried over is the question it asked, the rule that a reading is only ever compared by ordinary code and never decided by a language model, and four of the example variants.
+
+The facts come from [ClinVar](https://www.ncbi.nlm.nih.gov/clinvar/) and [PubMed](https://pubmed.ncbi.nlm.nih.gov/) (National Library of Medicine), the [ClinGen](https://clinicalgenome.org/) Evidence Repository, [gnomAD](https://gnomad.broadinstitute.org/) 4.1, [Ensembl](https://www.ensembl.org/) and [UniProt](https://www.uniprot.org/). None of them endorses ReRead. The predictions by CADD and SpliceAI are free for non-commercial use only.
+
+The atom coordinates are the table of Arnott, Campbell-Smith and Chandrasekaran in the CRC Handbook of Biochemistry and Molecular Biology, third edition, 1976. The amino acid structures are from [PubChem](https://pubchem.ncbi.nlm.nih.gov/). Colours are developed with the [Khronos PBR Neutral](https://github.com/KhronosGroup/ToneMapping/tree/main/PBR_Neutral) tone mapper. The typeface is [Atkinson Hyperlegible Next](https://www.brailleinstitute.org/freefont/) by the Braille Institute, the icons are from [Lucide](https://lucide.dev/), and the 3D view uses [three.js](https://threejs.org/).
+
+## References
+
+1. Landrum MJ, Chitipiralla S, Brown GR, et al. [ClinVar: improvements to accessing data](https://pubmed.ncbi.nlm.nih.gov/31777943/). Nucleic Acids Research, 2020.
+2. Richards S, Aziz N, Bale S, et al. [Standards and guidelines for the interpretation of sequence variants (ACMG and AMP)](https://pubmed.ncbi.nlm.nih.gov/25741868/). Genetics in Medicine, 2015.
+3. Rehm HL, Berg JS, Brooks LD, et al. [ClinGen: the Clinical Genome Resource](https://pubmed.ncbi.nlm.nih.gov/26014595/). New England Journal of Medicine, 2015.
+4. Morales J, Pujar S, Loveland JE, et al. [A joint NCBI and EMBL-EBI transcript set for clinical genomics and research](https://pubmed.ncbi.nlm.nih.gov/35388217/). Nature, 2022.
+5. Nagy E, Maquat LE. [A rule for termination-codon position within intron-containing genes](https://pubmed.ncbi.nlm.nih.gov/9644970/). Trends in Biochemical Sciences, 1998.
+6. Zamyatnin AA. [Protein volume in solution](https://pubmed.ncbi.nlm.nih.gov/4566650/). Progress in Biophysics and Molecular Biology, 1972.
+7. Dyer SC, Austine-Orimoloye O, Azov AG, et al. [Ensembl 2025](https://pubmed.ncbi.nlm.nih.gov/39656687/). Nucleic Acids Research, 2025.
+8. McLaren W, Gil L, Hunt SE, et al. [The Ensembl Variant Effect Predictor](https://pubmed.ncbi.nlm.nih.gov/27268795/). Genome Biology, 2016.
+9. Cheng J, Novati G, Pan J, et al. [Accurate proteome-wide missense variant effect prediction with AlphaMissense](https://pubmed.ncbi.nlm.nih.gov/37733863/). Science, 2023.
+10. Rentzsch P, Schubach M, Shendure J, Kircher M. [CADD-Splice: improving genome-wide variant effect prediction using deep learning-derived splice scores](https://pubmed.ncbi.nlm.nih.gov/33618777/). Genome Medicine, 2021.
+11. Pejaver V, Byrne AB, Feng BJ, et al. [Calibration of computational tools for missense variant pathogenicity classification](https://pubmed.ncbi.nlm.nih.gov/36413997/). American Journal of Human Genetics, 2022.
+12. Adzhubei IA, Schmidt S, Peshkin L, et al. [A method and server for predicting damaging missense mutations](https://pubmed.ncbi.nlm.nih.gov/20354512/). Nature Methods, 2010.
+13. Vaser R, Adusumalli S, Leng SN, et al. [SIFT missense predictions for genomes](https://pubmed.ncbi.nlm.nih.gov/26633127/). Nature Protocols, 2016.
+14. Jaganathan K, Kyriazopoulou Panagiotopoulou S, McRae JF, et al. [Predicting splicing from primary sequence with deep learning](https://pubmed.ncbi.nlm.nih.gov/30661751/). Cell, 2019.
+15. Chen S, Francioli LC, Goodrich JK, et al. [A genomic mutational constraint map using variation in 76,156 human genomes](https://pubmed.ncbi.nlm.nih.gov/38057664/). Nature, 2024.
+16. UniProt Consortium. [UniProt: the Universal Protein Knowledgebase in 2025](https://pubmed.ncbi.nlm.nih.gov/39552041/). Nucleic Acids Research, 2025.
+17. Smith TF, Waterman MS. [Identification of common molecular subsequences](https://pubmed.ncbi.nlm.nih.gov/7265238/). Journal of Molecular Biology, 1981.
+18. den Dunnen JT, Dalgleish R, Maglott DR, et al. [HGVS recommendations for the description of sequence variants: 2016 update](https://pubmed.ncbi.nlm.nih.gov/26931183/). Human Mutation, 2016.
+19. 1000 Genomes Project Consortium. [A global reference for human genetic variation](https://pubmed.ncbi.nlm.nih.gov/26432245/). Nature, 2015.
+20. Arnott S, Hukins DWL. [Optimised parameters for A-DNA and B-DNA](https://pubmed.ncbi.nlm.nih.gov/5040245/). Biochemical and Biophysical Research Communications, 1972.
+21. Mersch J, Brown N, Pirzadeh-Miller S, et al. [Prevalence of variant reclassification following hereditary cancer genetic testing](https://pubmed.ncbi.nlm.nih.gov/30264118/). JAMA, 2018.
+22. David KL, Best RG, Brenman LM, et al. [Patient re-contact after revision of genomic test results: points to consider (ACMG)](https://pubmed.ncbi.nlm.nih.gov/30578420/). Genetics in Medicine, 2019.
+23. Deignan JL, Chung WK, Kearney HM, et al. [Points to consider in the reevaluation and reanalysis of genomic test results (ACMG)](https://pubmed.ncbi.nlm.nih.gov/31015575/). Genetics in Medicine, 2019.
