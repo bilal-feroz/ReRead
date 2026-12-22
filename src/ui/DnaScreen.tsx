@@ -63,7 +63,7 @@ export function DnaScreen({ pasted, onRead, onAsk }: DnaScreenProps) {
   const { width, height } = useViewport();
   const room = useRoom(overlay);
   const ground = useMemo(() => groundFor({ width, height }, room), [width, height, room]);
-  const pose = useMemo(() => poseFor(null, ground, false), [ground]);
+  const pose = useMemo(() => poseFor(null, ground), [ground]);
   const { open } = ground;
   const edges = useMemo<readonly [number, number]>(() => (width <= NARROW ? [0, open] : [24, open - 8]), [width, open]);
 
@@ -98,7 +98,7 @@ export function DnaScreen({ pasted, onRead, onAsk }: DnaScreenProps) {
   return (
     <>
       <OnStage>
-        <Strip stretch={stretch} bands={bands} neighbours={null} hovered={hovered?.id ?? null} window={edges} dots={false} />
+        <Strip stretch={stretch} bands={bands} neighbours={null} hovered={hovered?.id ?? null} window={edges} dots={false} acids={false} />
         {hovered && tip && <Tip content={tip} x={hovered.x} y={hovered.y} width={open} />}
         <StageControls withChange={withChange} onChange={setWithChange} atoms={atoms} onAtoms={setAtoms} changes={found.length} />
       </OnStage>

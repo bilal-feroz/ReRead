@@ -88,7 +88,7 @@ export async function investigate(
   };
 
   const mode = editorIsOn() ? "claude" : "rules";
-  emit({ type: "plan", mode, agents: [{ id: "locate", name: "Where it is", task: "Find the record" }] });
+  emit({ type: "plan", mode, agents: [{ id: "locate", task: "Find the record" }] });
   emit({ type: "agent", id: "locate", state: "working", note: `Looking up ${describeQuery(query) ?? asked.text}` });
 
   let record: VariantRecord | null = null;
@@ -391,7 +391,7 @@ function samePlace(a: NonNullable<Subject["span"]>, b: NonNullable<Subject["span
   return a.chr === b.chr && a.start <= b.stop + REPEAT && b.start <= a.stop + REPEAT;
 }
 
-function planFor(subject: Subject): { id: AgentId; name: string; task: string }[] {
+function planFor(subject: Subject): { id: AgentId; task: string }[] {
   const filed = subject.id !== null;
   const small = Boolean(subject.place && Math.max(subject.place.ref.length, subject.place.alt.length) <= LONGEST_DRAWN);
   const nuclear = subject.place?.chr !== "MT";
@@ -401,16 +401,16 @@ function planFor(subject: Subject): { id: AgentId; name: string; task: string }[
     : /splice/i.test(consequence)
       ? "Check the mark where the message is cut"
       : "Work out what changes in the protein";
-  const plan: ({ id: AgentId; name: string; task: string } | false)[] = [
-    { id: "locate", name: "Where it is", task: "Find the letter in the genome" },
-    filed && { id: "history", name: "What the record said", task: "Go back to the day of the report" },
-    filed && { id: "reasons", name: "Why the labs read it this way", task: "Compare every lab, then and now" },
-    small && nuclear && { id: "effect", name: "What it does", task: effect },
-    small && nuclear && { id: "population", name: "Who carries it", task: `Count it among ${number(807_162)} people` },
-    small && { id: "neighbours", name: "What is known next door", task: "Look up every change around it" },
-    filed && { id: "papers", name: "What the labs cite", task: "Fetch the studies behind the reading" },
-    { id: "check", name: "What doesn't fit", task: "Hold the findings against each other" },
-    { id: "write", name: "What to ask", task: "Prepare questions and a letter" },
+  const plan: ({ id: AgentId; task: string } | false)[] = [
+    { id: "locate", task: "Find the letter in the genome" },
+    filed && { id: "history", task: "Go back to the day of the report" },
+    filed && { id: "reasons", task: "Compare every lab, then and now" },
+    small && nuclear && { id: "effect", task: effect },
+    small && nuclear && { id: "population", task: `Count it among ${number(807_162)} people` },
+    small && { id: "neighbours", task: "Look up every change around it" },
+    filed && { id: "papers", task: "Fetch the studies behind the reading" },
+    { id: "check", task: "Hold the findings against each other" },
+    { id: "write", task: "Prepare questions and a letter" },
   ];
   return plan.filter((agent) => agent !== false);
 }

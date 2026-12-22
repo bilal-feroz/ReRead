@@ -59,35 +59,13 @@ export function starsInWords(stars: number): string {
 
 /** Short label for a side, for legends and marks. */
 export const BAND_LABEL: Readonly<Record<Band, string>> = {
-  pathogenic: "Pathogenic",
+  pathogenic: "Harmful",
   conflicting: "Labs disagree",
   uncertain: "Uncertain",
-  benign: "Benign",
+  benign: "Harmless",
   other: "Other",
   none: "No reading",
 };
-
-const PLAIN: Readonly<Record<Band, string>> = {
-  pathogenic: "expected to cause disease in people who inherit it",
-  conflicting: "labs have filed different readings of the same evidence",
-  uncertain: "not enough evidence to call it harmful or harmless",
-  benign: "not expected to cause disease",
-  other: "described in terms other than disease risk",
-  none: "no reading on file",
-};
-
-/** One line of plain English for a classification. */
-export function inPlainWords(description: string): string {
-  const band = bandOf(description);
-  const text = description.toLowerCase();
-  if (band === "pathogenic" && text.startsWith("likely") && !text.includes("/")) {
-    return "probably causes disease in people who inherit it";
-  }
-  if (band === "benign" && text.startsWith("likely") && !text.includes("/")) {
-    return "probably harmless";
-  }
-  return PLAIN[band];
-}
 
 /**
  * The statements in a classification, in one spelling. Over the years ClinVar
@@ -117,6 +95,49 @@ export function shortReading(description: string): string {
   }
   const text = description.trim().toLowerCase();
   return text ? text.charAt(0).toUpperCase() + text.slice(1) : "No classification";
+}
+
+/**
+ * A classification in everyday words: "Likely harmful" for "Likely pathogenic".
+ * Term for term, so that nothing is added, dropped or softened; the official
+ * wording is always shown next to it.
+ */
+export function plainReading(description: string): string {
+  const band = bandOf(description);
+  if (band === "none" || band === "other") return shortReading(description);
+  const words = shortReading(description)
+    .toLowerCase()
+    .replace("conflicting classifications", "labs disagree")
+    .replace(/uncertain significance/g, "uncertain")
+    .replace(/pathogenic/g, "harmful")
+    .replace(/benign/g, "harmless")
+    .replace(/\s*\/\s*/g, " or ")
+    .replace(/\s*;\s*/g, ", ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** What the word itself means, for someone who has never seen one of these. */
+export function whatItMeans(description: string): string {
+  const band = bandOf(description);
+  const likely = /^likely (pathogenic|benign)\b(?!\s*\/)/i.test(description.trim());
+  switch (band) {
+    case "pathogenic":
+      return likely
+        ? "“Likely harmful” means more than 90% sure that this change can cause disease. It does not mean that someone who has it is ill."
+        : "“Harmful” means this change can cause disease or raise the risk of it. It does not mean that someone who has it is ill.";
+    case "benign":
+      return likely
+        ? "“Likely harmless” means more than 90% sure that this change does not cause disease."
+        : "“Harmless” means this change is not expected to cause disease.";
+    case "uncertain":
+      return "“Uncertain” means there is not enough evidence either way. It is neither a warning nor an all-clear.";
+    case "conflicting":
+      return "Labs looked at the same change and came to different answers. Until they agree, it is unsettled.";
+    case "none":
+      return "No lab has published an answer. That is neither good news nor bad news.";
+    default:
+      return "This wording is not about whether the change causes a disease.";
+  }
 }
 
 export type Move =

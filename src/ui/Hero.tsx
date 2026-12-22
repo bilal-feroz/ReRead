@@ -1,4 +1,5 @@
 import type { Ref } from "react";
+import { ArrowRight } from "lucide-react";
 
 import { FEATURED, type Featured } from "@/data/featured";
 import type { Query } from "@/genome/query";
@@ -23,14 +24,18 @@ export interface HeroProps {
   onSample: () => void;
 }
 
+const SHOWN = 4;
+
 export function Hero({ ref, text, since, place, forgotten, onText, onSince, onAsk, onPoint, onExample, onSample }: HeroProps) {
   return (
     <div ref={ref} className={styles.hero}>
       <div className={styles.words}>
-        <h1 className={styles.title}>Your DNA stays the same. What it means can change</h1>
+        <h1 className={styles.title}>
+          DNA test results can go out of date. <span>Check yours</span>
+        </h1>
         <p className={styles.lede}>
-          Enter the variant from an old genetic report. ReRead finds what science said about it that day, what it says
-          now, and which evidence moved it.
+          Years ago, a lab may have called a change in your DNA uncertain. Science may know better by now. ReRead shows
+          what was said then, what is said today, and why it changed.
         </p>
         <Lookup
           text={text}
@@ -42,9 +47,9 @@ export function Hero({ ref, text, since, place, forgotten, onText, onSince, onAs
           idle={forgotten ? "Pasted DNA is never stored, so it is gone from here. Paste it again to see it" : undefined}
         />
         <div className={styles.examples}>
-          <h2>Or open a real one</h2>
+          <h2>No report at hand? Open a real case</h2>
           <ul>
-            {FEATURED.map((example) => (
+            {FEATURED.slice(0, SHOWN).map((example) => (
               <li key={example.id}>
                 <button
                   type="button"
@@ -53,24 +58,33 @@ export function Hero({ ref, text, since, place, forgotten, onText, onSince, onAs
                   onPointerLeave={() => onPoint(null)}
                   onFocus={() => onPoint(example)}
                   onBlur={() => onPoint(null)}
-                  aria-label={`${example.label}: ${example.story}. Report from ${inMonth(`${example.since}-01`)}`}
+                  aria-label={`${example.what}, ${example.gene}. ${inMonth(`${example.since}-01`)}: ${example.was}. Today: ${example.is}`}
                 >
-                  <span className={styles.name}>{example.label}</span>
-                  <span className={styles.moves}>
-                    <Chip band={example.then} />
-                    <Chip band={example.now} />
+                  <span className={styles.name}>
+                    {example.what} <span className={`mono ${styles.gene}`}>{example.gene}</span>
                   </span>
-                  <span className={styles.story}>{example.story}</span>
+                  <span className={styles.move}>
+                    <span>
+                      <Chip band={example.then} />
+                      {example.was}
+                    </span>
+                    <ArrowRight size={14} strokeWidth={1.75} aria-hidden />
+                    <span>
+                      <Chip band={example.now} />
+                      {example.is}
+                    </span>
+                  </span>
                 </button>
               </li>
             ))}
             <li>
               <button type="button" onClick={onSample}>
-                <span className={styles.name}>Raw DNA, a sample</span>
-                <span className={`mono ${styles.raw}`} aria-hidden>
-                  ACGT
+                <span className={styles.name}>
+                  Raw DNA <span className={`mono ${styles.gene}`}>ACGT</span>
                 </span>
-                <span className={styles.story}>Two letters differ. Do they matter?</span>
+                <span className={styles.move}>
+                  <span>Paste letters, or try a sample</span>
+                </span>
               </button>
             </li>
           </ul>

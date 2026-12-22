@@ -26,11 +26,13 @@ export interface StripProps {
   hovered: string | null;
   /** Left and right limits, in canvas pixels, outside which letters fade away. */
   window: readonly [number, number];
-  /** Whether there is room for the known changes under each letter. */
+  /** Whether to put the known changes under each letter. */
   dots: boolean;
+  /** Whether to name the amino acids that the letters spell. */
+  acids: boolean;
 }
 
-export const Strip = memo(function Strip({ stretch, bands, neighbours, hovered, window, dots }: StripProps) {
+export const Strip = memo(function Strip({ stretch, bands, neighbours, hovered, window, dots, acids }: StripProps) {
   const root = useRef<HTMLDivElement>(null);
   const { letters, codons, gaps } = stretch;
   const known = useMemo(() => byLetter(neighbours), [neighbours]);
@@ -51,9 +53,7 @@ export const Strip = memo(function Strip({ stretch, bands, neighbours, hovered, 
           known={letter.index === null ? undefined : known.get(letter.index)}
         />
       ))}
-      {codons.map((codon) => (
-        <CodonMark key={codon.id} codon={codon} />
-      ))}
+      {acids && codons.map((codon) => <CodonMark key={codon.id} codon={codon} />)}
       {gaps.map((gap) => (
         <GapMark key={gap.id} gap={gap} band={bands[gap.edit] ?? "none"} />
       ))}

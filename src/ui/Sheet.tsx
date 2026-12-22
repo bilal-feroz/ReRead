@@ -1,28 +1,22 @@
 "use client";
 
-/**
- * The proof sheet beside the molecule. Nothing on it is laid out in advance:
- * each agent gets a section when it sets off, and fills it with the panels its
- * findings call for.
- */
+/** The proof sheet beside the molecule: the answer in short, then the agents that found it. */
 
 import { useCallback, useState } from "react";
-import { ArrowRight, Check, Download, Link2, RotateCcw } from "lucide-react";
+import { ArrowRight, Check, Download, Link2, Printer, RotateCcw } from "lucide-react";
 
-import { letterFor, type Card, type Composition } from "@/agents/compose";
-import type { Choice, MainName } from "@/agents/facts";
+import { letterFor, type Composition, type Story } from "@/agents/compose";
+import type { AgentId, Choice, MainName } from "@/agents/facts";
 import { FEATURED } from "@/data/featured";
-import { shortReading } from "@/genome/reading";
-import { count, onDay } from "@/genome/say";
+import { plainReading } from "@/genome/reading";
+import { count } from "@/genome/say";
 import { recordUrl } from "@/sources/links";
 
-import type { AgentState, Reading } from "./fold";
+import { Agents } from "./Agents";
+import type { Reading } from "./fold";
 import { Letter } from "./Letter";
 import { Chip } from "./marks";
-import { PanelView } from "./panels";
-import { ROLE } from "./roles";
 import styles from "./sheet.module.css";
-import { Trace } from "./Trace";
 import type { Origin } from "./useReading";
 
 export interface SheetProps {
@@ -32,6 +26,9 @@ export interface SheetProps {
   /** The day of the report, or null if it is not known. */
   day: string | null;
   today: string;
+  /** Agents whose findings are open. */
+  opened: readonly AgentId[];
+  onToggle: (id: AgentId) => void;
   /** Asks again, the same way. */
   onAgain: () => void;
   /** Asks the databases now instead of showing the saved copy. */
@@ -40,7 +37,7 @@ export interface SheetProps {
   onBack: (() => void) | null;
 }
 
-export function Sheet({ reading, composition, origin, day, today, onAgain, onLive, onPick, onBack }: SheetProps) {
+export function Sheet({ reading, composition, origin, day, today, opened, onToggle, onAgain, onLive, onPick, onBack }: SheetProps) {
   const { agents, choices, stop, status, facts } = reading;
   const [printing, setPrinting] = useState(false);
   const print = useCallback(() => setPrinting(true), []);
@@ -59,108 +56,66 @@ export function Sheet({ reading, composition, origin, day, today, onAgain, onLiv
           </button>
         </p>
       )}
-      {agents.length > 0 && <Trace reading={reading} origin={origin} />}
-      {origin && !stop && <Provenance origin={origin} status={status} onLive={onLive} onAgain={onAgain} />}
       {choices && <Choices {...choices} onPick={onPick} />}
       {stop && <Stopped reading={reading} onAgain={onAgain} onPick={onPick} />}
-      {!choices &&
-        !stop &&
-        agents.map((agent) => (
-          <Section
-            key={agent.id}
-            agent={agent}
-            card={composition.cards[agent.id] ?? null}
-            today={today}
-            onAgain={onAgain}
-            onPick={onPick}
-            onPrint={print}
-          />
-        ))}
+      {!choices && !stop && <InShort story={composition.story} onPrint={print} />}
+      {agents.length > 0 && (
+        <Agents
+          reading={reading}
+          cards={composition.cards}
+          origin={stop ? null : origin}
+          today={today}
+          opened={opened}
+          onToggle={onToggle}
+          onAgain={onAgain}
+          onLive={onLive}
+          onPick={onPick}
+          onPrint={print}
+        />
+      )}
       {status === "done" && <Ending reading={reading} />}
       {printing && verdict && <Letter lines={letterFor(facts, verdict, questions, day, today)} onDone={printed} />}
     </aside>
   );
 }
 
-/* -- One agent's section ----------------------------------------------------- */
+/* -- In short ---------------------------------------------------------------- */
 
-function Section({
-  agent,
-  card,
-  today,
-  onAgain,
-  onPick,
-  onPrint,
-}: {
-  agent: AgentState;
-  card: Card | null;
-  today: string;
-  onAgain: () => void;
-  onPick: (text: string) => void;
-  onPrint: () => void;
-}) {
-  const { id, name, task, state } = agent;
-  const ready = card !== null && state !== "waiting" && (state !== "working" || !WAITS.has(id));
-  const call = agent.calls.findLast((item) => item.state === "open");
+function InShort({ story, onPrint }: { story: Story | null; onPrint: () => void }) {
   return (
-    <section className={styles.section} data-card={id} data-state={ready ? "ready" : state} aria-busy={state === "working" || undefined}>
-      <header className={styles.head}>
-        <h2>{ready ? card.title : name}</h2>
-        <span>{ROLE[id]}</span>
-      </header>
-      {ready ? (
-        <div className={styles.body}>
-          <p className={styles.lede}>{card.lede}</p>
-          {card.panels.map((panel, index) => (
-            <PanelView key={`${panel.kind}${index}`} panel={panel} today={today} onPick={onPick} onPrint={onPrint} />
-          ))}
-          {state === "working" && call && <p className={styles.pending}>{`Still asking ${call.source} for ${call.what}`}</p>}
-        </div>
-      ) : state === "failed" ? (
-        <div className={styles.failed}>
-          <p>{agent.note}. The rest of the reading does not depend on it.</p>
-          <button type="button" className={styles.again} onClick={onAgain}>
-            <RotateCcw size={16} strokeWidth={1.5} aria-hidden />
-            Try again
-          </button>
-        </div>
+    <section className={styles.short} aria-busy={story === null || undefined}>
+      <h2>In short</h2>
+      {story ? (
+        <dl>
+          <div>
+            <dt>What changed</dt>
+            <dd>{story.changed}</dd>
+          </div>
+          {story.why && (
+            <div>
+              <dt>Why</dt>
+              <dd>{story.why}</dd>
+            </div>
+          )}
+          <div>
+            <dt>What the word means</dt>
+            <dd>{story.means}</dd>
+          </div>
+          <div>
+            <dt>What to do</dt>
+            <dd>{story.next}</dd>
+          </div>
+        </dl>
       ) : (
-        <p className={styles.pending}>{state === "waiting" ? task : call ? `Asking ${call.source} for ${call.what}` : agent.note}</p>
+        <p className={styles.pending}>The agents have just set off</p>
       )}
-    </section>
-  );
-}
-
-/** Agents whose card would say something wrong while they are still at work. */
-const WAITS = new Set(["reasons", "papers", "check", "write"]);
-
-/* -- Where this reading comes from ------------------------------------------- */
-
-function Provenance({
-  origin,
-  status,
-  onLive,
-  onAgain,
-}: {
-  origin: Origin;
-  status: Reading["status"];
-  onLive: () => void;
-  onAgain: () => void;
-}) {
-  const saved = origin.kind === "saved";
-  return (
-    <p className={styles.provenance}>
-      <span>
-        {saved
-          ? `A reading made on ${onDay(origin.on)}, played back`
-          : `Read live at ${origin.at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`}
-      </span>
-      {status !== "reading" && (
-        <button type="button" onClick={saved ? onLive : onAgain}>
-          {saved ? "Read it live" : "Read again"}
+      {story && (
+        <button type="button" className={styles.letter} onClick={onPrint}>
+          <Printer size={16} strokeWidth={1.75} aria-hidden />
+          Print a letter to the clinic
         </button>
       )}
-    </p>
+    </section>
   );
 }
 
@@ -206,7 +161,7 @@ function Choices({
             option("main", "none", main.transcript, "The main transcript, not filed in ClinVar", `${main.transcript}(${main.gene}):${main.change}`)}
           {items.map(({ id, gene, coding, name, protein, description, band, along }) => {
             const record = [gene, coding ?? name].filter(Boolean).join(" ");
-            const about = [protein, shortReading(description)].filter(Boolean).join(", ");
+            const about = [protein, plainReading(description)].filter(Boolean).join(", ");
             const pick = `VCV${id.padStart(9, "0")}`;
             return along ? option(id, band, transcripts(along), `Filed as ${record}, ${about}`, pick) : option(id, band, record, about, pick);
           })}

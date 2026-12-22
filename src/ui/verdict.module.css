@@ -1,105 +1,95 @@
 .verdict {
   display: grid;
   align-content: start;
-  gap: 12px;
-  max-width: 780px;
-  min-height: 236px;
-}
-
-/* Once the sheet is being read, the explanation is there; the molecule gets its room. */
-[data-condensed] > .verdict {
-  min-height: 0;
-}
-
-[data-condensed] > .verdict .note {
-  display: none;
+  max-width: 820px;
+  min-height: 196px;
 }
 
 .change {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
-  font-size: 18px;
+  gap: 0 16px;
+  font-size: 16px;
   line-height: 24px;
-  font-weight: 400;
-  color: var(--ink);
   overflow-wrap: anywhere;
 }
 
-.protein {
+.linked {
   color: var(--ink-3);
 }
 
 /* The switches of the stage stand on this line in narrower windows. */
 @media (min-width: 1121px) and (max-width: 1400px) {
   .change {
-    max-width: calc(100vw - var(--sheet-width) - 352px);
+    max-width: calc(100vw - var(--sheet-width) - 408px);
   }
 }
 
-.waiting {
-  font-size: 28px;
-  line-height: 36px;
+@media (min-width: 1121px) and (max-width: 1400px) and (max-height: 840px) {
+  .linked {
+    display: none;
+  }
+}
+
+.headline {
+  padding-top: 4px;
+  font-size: 46px;
+  line-height: 52px;
+  letter-spacing: -0.026em;
+}
+
+.move {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  padding-top: 20px;
+}
+
+.arrow {
+  flex: none;
   color: var(--ink-3);
 }
 
-.answer {
-  display: grid;
+.when,
+.official {
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--ink-3);
 }
 
-.line {
-  display: inline-flex;
+.word {
+  display: flex;
   align-items: center;
   gap: 12px;
+  font-size: 30px;
+  line-height: 40px;
+  letter-spacing: -0.014em;
 }
 
-.before {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 12px;
-  font-size: 24px;
-  line-height: 32px;
+.word strong {
+  font-weight: 500;
+}
+
+.side:not([data-now]) strong {
   color: var(--ink-2);
 }
 
-.before .line {
-  gap: 10px;
+.side:only-child strong {
+  color: var(--ink);
 }
 
-.when {
-  font-size: 15px;
-  color: var(--ink-3);
+/* Dots run under words that stand, and need room of their own. */
+.side:only-child .official {
+  padding-top: 8px;
 }
 
-.after {
-  position: relative;
-  font-size: 48px;
-  line-height: 52px;
-  letter-spacing: -0.022em;
-}
-
-.after strong {
-  font-weight: 500;
-  text-wrap: balance;
-}
-
-.after .line {
-  gap: 14px;
-}
-
-/* Dots run under words that stand, so a second line needs room for them. */
-.after[data-stands] {
-  line-height: 60px;
-}
-
-.after[data-inserted] {
-  padding-top: 18px;
+.side[data-now] {
   opacity: 0;
-  transform: translateY(-10px);
+  transform: translateX(-10px);
 }
 
-.verdict[data-settled] .after[data-inserted] {
+.verdict[data-settled] .side[data-now] {
   opacity: 1;
   transform: none;
   transition:
@@ -107,108 +97,71 @@
     transform var(--enter) var(--ease) 260ms;
 }
 
-.caret {
-  position: absolute;
-  left: 2px;
-  top: 6px;
-}
-
 .note {
-  display: grid;
-  gap: 2px;
+  max-width: 56ch;
   padding-top: 12px;
   font-size: 17px;
-  line-height: 24px;
-  animation: return var(--enter) var(--ease);
-}
-
-@keyframes return {
-  from {
-    opacity: 0;
-  }
-}
-
-.lines {
-  max-width: 52ch;
+  line-height: 26px;
   color: var(--ink-2);
 }
 
 @media (max-height: 840px) and (min-width: 1121px) {
   .verdict {
-    gap: 6px;
-    min-height: 0;
+    min-height: 152px;
   }
 
-  .before {
-    font-size: 20px;
-    line-height: 28px;
-  }
-
-  .after {
-    font-size: 38px;
+  .headline {
+    font-size: 36px;
     line-height: 42px;
   }
 
-  .after[data-stands] {
-    line-height: 50px;
+  .move {
+    padding-top: 10px;
   }
 
-  .after[data-inserted] {
-    padding-top: 14px;
-  }
-
-  .caret {
-    top: 3px;
-  }
-
-  .note {
-    padding-top: 6px;
-    font-size: 16px;
-  }
-
-  .lines {
-    display: none;
+  .word {
+    font-size: 25px;
+    line-height: 32px;
   }
 }
 
-@media (max-width: 1200px) {
-  .after {
-    font-size: 38px;
-    line-height: 44px;
+@media (max-width: 1240px) {
+  .headline {
+    font-size: 36px;
+    line-height: 42px;
   }
 
-  .after[data-stands] {
-    line-height: 50px;
+  .word {
+    font-size: 25px;
+    line-height: 34px;
   }
 
-  .before {
-    font-size: 21px;
-    line-height: 28px;
+  .move {
+    gap: 12px 16px;
   }
 }
 
 @media (max-width: 1120px) {
-  .verdict,
-  [data-condensed] > .verdict {
+  .verdict {
     min-height: 0;
-  }
-
-  [data-condensed] > .verdict .note {
-    display: grid;
   }
 }
 
-@media (max-width: 480px) {
-  .after {
+@media (max-width: 560px) {
+  .headline {
     font-size: 32px;
     line-height: 36px;
   }
 
-  .after[data-stands] {
-    line-height: 42px;
+  .move {
+    display: grid;
+    justify-items: start;
+    gap: 12px;
   }
 
-  .note {
-    font-size: 16px;
+  .arrow {
+    width: 22px;
+    height: 22px;
+    rotate: 90deg;
   }
 }

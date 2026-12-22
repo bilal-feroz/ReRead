@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { bandOn, compose } from "@/agents/compose";
-import type { Past } from "@/agents/facts";
+import type { AgentId, Past } from "@/agents/facts";
 import { dayToCompare } from "@/genome/history";
 import { parseQuery } from "@/genome/query";
 import { endOfMonth } from "@/genome/say";
@@ -22,7 +22,6 @@ import { StageControls } from "./StageControls";
 import { byLetter, Strip } from "./Strip";
 import { Timeline } from "./Timeline";
 import { Tip, type TipContent } from "./Tip";
-import { useActiveCard } from "./useActiveCard";
 import { useReading, type Asked } from "./useReading";
 import { useReplay } from "./useReplay";
 import { useRoom } from "./useRoom";
@@ -90,8 +89,12 @@ export function ReadingScreen({ asked, today, onRead, onAsk, onBack }: ReadingSc
   const band = facts.history ? bandOn(facts, shown ?? today) : "none";
   const bands = useMemo(() => [band], [band]);
 
-  /* The card being read steers the molecule. */
-  const active = useActiveCard(reading.agents.length);
+  /* The findings opened last steer the molecule. */
+  const [opening, setOpening] = useState<{ for: Asked; ids: readonly AgentId[] }>({ for: asked, ids: NONE });
+  const opened = opening.for === asked ? opening.ids : NONE;
+  const active = opened.at(-1) ?? null;
+  const toggle = (id: AgentId) =>
+    setOpening({ for: asked, ids: opened.includes(id) ? opened.filter((other) => other !== id) : [...opened, id] });
   const nearby = active === "neighbours";
   const around = useMemo(() => (nearby ? bandsByLetter(facts.neighbours) : null), [nearby, facts.neighbours]);
   const pairs = useMemo(() => (stretch ? paint(stretch.letters, bands, around) : []), [stretch, bands, around]);
@@ -141,6 +144,7 @@ export function ReadingScreen({ asked, today, onRead, onAsk, onBack }: ReadingSc
             hovered={hovered?.id ?? null}
             window={edges}
             dots={pose.dots}
+            acids={pose.acids}
           />
         )}
         {hovered && tip && <Tip content={tip} x={hovered.x} y={hovered.y} width={open} />}
@@ -167,15 +171,17 @@ export function ReadingScreen({ asked, today, onRead, onAsk, onBack }: ReadingSc
         }}
       />
 
-      <div ref={overlay} className={styles.overlay} data-condensed={active !== null || undefined}>
+      <div ref={overlay} className={styles.overlay}>
         <Verdict
           subject={facts.subject ?? null}
           asked={asked.text}
           finding={composition.verdict}
+          story={composition.story}
           meanwhile={
             reading.choices ? "More than one fits" : !reading.stop ? "Finding the record" : reading.stop.reason === "not-found" ? "No match" : "No answer"
           }
           day={day}
+          guessed={guessed}
           settled={!replay.playing}
         />
         {history && day && (
@@ -203,6 +209,8 @@ export function ReadingScreen({ asked, today, onRead, onAsk, onBack }: ReadingSc
         origin={origin}
         day={guessed ? null : day}
         today={today}
+        opened={opened}
+        onToggle={toggle}
         onAgain={again}
         onLive={() => onRead({ text: asked.text, since: asked.since, live: true })}
         onPick={(words) => onRead({ text: words, since: asked.since })}

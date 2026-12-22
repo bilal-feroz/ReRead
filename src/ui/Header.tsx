@@ -16,9 +16,10 @@ export function Header({ lookup }: { lookup?: LookupProps }) {
         </div>
       ) : (
         <nav className={styles.nav} aria-label="Main">
-          <Link href="/#moved">What has moved</Link>
+          <Link href="/#how">How it works</Link>
+          <Link href="/#moved">The numbers</Link>
           <Link href="/#genes">Genes</Link>
-          <Link href="/methods">How it works</Link>
+          <Link href="/methods">Methods</Link>
         </nav>
       )}
     </header>

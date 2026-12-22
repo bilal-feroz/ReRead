@@ -13,14 +13,14 @@ import { describeExtent, type Extent } from "@/genome/extent";
 import { readingOn, type Period } from "@/genome/history";
 import { positionAt, type Locus } from "@/genome/locus";
 import { describeLetter, nearestJunction, outsideBy, type GeneModel } from "@/genome/model";
-import { BAND_LABEL, bandOf, moveBetween, shortReading, type Band, type Move } from "@/genome/reading";
+import { BAND_LABEL, bandOf, moveBetween, plainReading, shortReading, whatItMeans, type Band, type Move } from "@/genome/reading";
 import { capital, count, daysBetween, duration, inMonth, list, number, oneIn, onChromosome, onDay, withArticle } from "@/genome/say";
 import type { PanelReview } from "@/sources/clingen";
 import type { Frequency } from "@/sources/gnomad";
 import type { Paper } from "@/sources/pubmed";
 import type { ProteinMap, ProteinPart } from "@/sources/uniprot";
 
-import type { AgentId, Edit, Facts, Neighbour, Neighbours, Snapshot, Subject } from "./facts";
+import { QUESTION, type AgentId, type Edit, type Facts, type Neighbour, type Neighbours, type Snapshot, type Subject } from "./facts";
 import { followLabs, hasReading, isPanel, newestOfEachLab, tellingExplanation, type Explanation, type LabRow } from "./labs";
 import { readRule, type Rule } from "./rules";
 
@@ -47,6 +47,8 @@ export interface Verdict {
   since: string | null;
   /** First day on today's side, if only the words have changed since. */
   crossed?: string;
+  /** Nothing has moved between that day and today, not even for a while. */
+  steady?: boolean;
   lines: string[];
 }
 
@@ -88,13 +90,26 @@ export interface Caution {
 
 export interface Card {
   id: AgentId;
+  /** The question this agent answers. */
   title: string;
+  /** Its answer in a few words, for the list of agents. */
+  brief: string;
   lede: string;
   panels: Panel[];
 }
 
+/** The whole reading in four sentences, for someone who reads nothing else. */
+export interface Story {
+  headline: string;
+  changed: string;
+  why: string | null;
+  means: string;
+  next: string;
+}
+
 export interface Composition {
   verdict: Verdict | null;
+  story: Story | null;
   cards: Partial<Record<AgentId, Card>>;
 }
 
@@ -117,7 +132,7 @@ export function compose(facts: Partial<Facts>, day: string, today: string, edit:
   add(papersCard(facts, !guessed));
   add(checkCard(facts, rows, verdict, day, today));
   add(writeCard(facts, verdict, rows, day, edit));
-  return { verdict, cards };
+  return { verdict, story: verdict && tellStory(facts, verdict, rows, day, guessed), cards };
 }
 
 /** The past version, if one could be read. */
@@ -213,6 +228,7 @@ function readVerdict({ subject, history }: Partial<Facts>, day: string): Verdict
       after,
       move,
       since: now.from,
+      steady: then === now,
       lines: [
         then === now
           ? `ClinVar has said the same since ${onDay(now.from)}.`
@@ -238,23 +254,127 @@ function readVerdict({ subject, history }: Partial<Facts>, day: string): Verdict
   return { kind: move === "same-side" ? "refined" : "moved", before, after, move, since: now.from, crossed, lines };
 }
 
+/* -- In short -------------------------------------------------------------- */
+
+const HEADLINE: Readonly<Record<Verdict["kind"], string>> = {
+  moved: "This result has changed",
+  refined: "Same answer, new wording",
+  same: "This result still stands",
+  later: "Now there is an answer",
+  unfiled: "No answer on file yet",
+};
+
+const ONCE: Readonly<Record<Band, string>> = {
+  pathogenic: "this change was called harmful",
+  benign: "this change was called harmless",
+  uncertain: "nobody could say whether this change is harmful",
+  conflicting: "labs disagreed about this change",
+  other: "this change was described in other terms",
+  none: "nobody had given an answer",
+};
+
+const NEXT: Readonly<Record<Verdict["kind"], string>> = {
+  moved: "Show this to the clinic that ordered the test, and ask whether its own answer has changed too.",
+  refined: "The clinic that ordered the test can say whether the new wording matters.",
+  same: "Nothing new to ask about. The clinic can confirm that its own answer is the same.",
+  later: "Ask the clinic that ordered the test whether its own answer fits this one.",
+  unfiled: "Ask the lab that found this change what it makes of it.",
+};
+
+export function tellStory(facts: Partial<Facts>, verdict: Verdict, rows: readonly LabRow[], day: string, guessed: boolean): Story {
+  const { kind, before, after } = verdict;
+  const parts: string[] = [];
+  if (before && kind === "moved") {
+    // A day that ReRead picked is the last one on which the answer was another.
+    parts.push(`${guessed ? "Until" : "In"} ${inMonth(day)}, ${ONCE[before.band]}.`);
+    const count = facts.past ? headCount(rows, after) : null;
+    parts.push(count ?? (after.band === "conflicting" ? "Today labs disagree about it." : `Today it is called ${plainReading(after.text).toLowerCase()}.`));
+  } else if (kind === "same" && verdict.steady && verdict.since) {
+    parts.push(`It was called ${plainReading(after.text).toLowerCase()} then, and it is called the same today. That has stood since ${inMonth(verdict.since)}.`);
+  } else {
+    parts.push(...verdict.lines);
+  }
+  return {
+    headline: HEADLINE[kind],
+    changed: parts.join(" "),
+    why: kind === "unfiled" ? null : reasonInShort(facts, rows, after.band),
+    means: whatItMeans(kind === "unfiled" ? "" : after.text),
+    next: NEXT[kind],
+  };
+}
+
+/** "Today an expert panel calls it likely harmful, and 6 of 8 labs agree." */
+function headCount(rows: readonly LabRow[], after: Reading): string | null {
+  const filings = newestOfEachLab(rows);
+  const labs = filings.filter((row) => !row.panel);
+  const share = (band: Band) => labs.filter((row) => row.after!.band === band).length;
+  if (after.band === "conflicting") {
+    const sides = (["pathogenic", "uncertain", "benign"] as const).filter((band) => share(band) > 0);
+    if (sides.length < 2) return null;
+    return `Today labs disagree: ${list(sides.map((band) => `${number(share(band))} say ${BAND_LABEL[band].toLowerCase()}`))}.`;
+  }
+  const word = plainReading(after.text).toLowerCase();
+  const agree = share(after.band);
+  const all = labs.length === 1 ? "one lab" : labs.length === 2 ? "both labs" : `all ${number(labs.length)} labs`;
+  if (filings.some((row) => row.panel && row.after!.band === after.band)) {
+    if (labs.length === 0) return `Today an expert panel calls it ${word}.`;
+    // The panel's word is the one ClinVar shows, however many labs still say otherwise.
+    if (agree < labs.length / 2) return `Today an expert panel calls it ${word}. Its word counts over that of single labs, and most of them have yet to follow.`;
+    return `Today an expert panel calls it ${word}, and ${agree === labs.length ? all : `${number(agree)} of ${number(labs.length)} labs`} ${agree === 1 ? "agrees" : "agree"}.`;
+  }
+  if (agree === 0) return null;
+  return agree === labs.length
+    ? `Today ${labs.length === 1 ? "the one lab on file calls" : `${all} on file call`} it ${word}.`
+    : `Today ${number(agree)} of ${number(labs.length)} labs call it ${word}.`;
+}
+
+const WEIGHT: readonly Rule["weight"][] = ["stand-alone", "very strong", "strong", "moderate", "supporting"];
+/** Codes that only pass on what others have said, or only rest on a computer. */
+const HEARSAY = new Set(["PP3", "BP4", "PP5", "BP6"]);
+
+/** The strongest thing an expert panel wrote down, or else what the labs did. */
+function reasonInShort({ reviews, past }: Partial<Facts>, rows: readonly LabRow[], band: Band): string | null {
+  const side = band === "pathogenic" ? "harm" : band === "benign" ? "harmless" : null;
+  const met = (reviews ?? [])
+    .flatMap((review) => review.met.map(readRule))
+    .filter((rule): rule is Rule => rule !== null && rule.side === side)
+    .sort((a, b) => Number(HEARSAY.has(a.code)) - Number(HEARSAY.has(b.code)) || WEIGHT.indexOf(a.weight) - WEIGHT.indexOf(b.weight));
+  if (met[0]) return `The expert panel's strongest evidence: ${met[0].text.charAt(0).toLowerCase()}${met[0].text.slice(1)}.`;
+  if (!past?.snapshot) return null;
+  const did = (move: LabRow["move"]) => rows.filter((row) => row.move === move && !row.panel).length;
+  const [joined, moved] = [did("joined"), did("moved")];
+  const steps = [
+    joined > 0 ? `${count(joined, "more lab")} ${joined === 1 ? "has" : "have"} given ${joined === 1 ? "its" : "their"} answer` : "",
+    moved > 0 ? `${number(moved)} ${joined > 0 ? "" : moved === 1 ? "lab " : "labs "}${moved === 1 ? "has changed its mind" : "have changed their minds"}` : "",
+  ].filter(Boolean);
+  return steps.length > 0 ? `Since then, ${list(steps)}.` : null;
+}
+
 /* -- Where it is ----------------------------------------------------------- */
 
 function locateCard({ subject, locus, extent }: Partial<Facts>): Card | null {
   if (!subject) return null;
-  const title = "Where it is";
+  const title = QUESTION.locate;
   if (!locus) {
     // The letters are still on their way or could not be had, and then the agent itself says so.
     if (!extent && (subject.place || subject.span)) return null;
-    if (!extent) return { id: "locate", title, lede: `ClinVar gives no exact position for ${subject.name}.`, panels: [] };
+    if (!extent) return { id: "locate", title, brief: "Exact position unknown", lede: `ClinVar gives no exact position for ${subject.name}.`, panels: [] };
     const { model } = extent;
-    return { id: "locate", title, lede: describeExtent(extent), panels: model ? [{ kind: "extent", extent, model }] : [] };
+    return { id: "locate", title, brief: subject.gene ? `A large change in ${subject.gene}` : "A large change", lede: describeExtent(extent), panels: model ? [{ kind: "extent", extent, model }] : [] };
   }
   const { model, at, reference, observed } = locus;
   const position = positionAt(locus, at);
   const gene = subject.gene ?? "the genome";
   const first = model ? describeLetter(model, position) : null;
   const exons = model?.exons.length ?? 0;
+  const brief =
+    model && first?.exon
+      ? `${gene}, exon ${first.exon} of ${exons}`
+      : model && nearestJunction(model, position) && outsideBy(model, position) === 0
+        ? `${gene}, beside exon ${nearestJunction(model, position)!.exon}`
+        : subject.gene
+          ? `In or near ${subject.gene}`
+          : capital(onChromosome(locus.chr));
   const place = (() => {
     if (locus.chr === "MT" && subject.gene) return `in ${subject.gene}, part of the mitochondrial DNA`;
     if (!model || !first) return onChromosome(locus.chr);
@@ -288,6 +408,7 @@ function locateCard({ subject, locus, extent }: Partial<Facts>): Card | null {
   return {
     id: "locate",
     title,
+    brief,
     lede,
     panels: [{ kind: "address", locus, gene: subject.gene, chr: locus.chr, position }],
   };
@@ -307,7 +428,8 @@ function historyCard({ history }: Partial<Facts>, day: string | null): Card | nu
       : now.band === "none"
         ? `${opened}, but no lab has given a reading since.`
         : `${opened} and has never changed its reading.`;
-  return { id: "history", title: "What the record said", lede, panels: [{ kind: "periods", periods, day }] };
+  const brief = changes > 0 ? `Changed ${times(changes)}, ${changes === 1 ? "in" : "last in"} ${inMonth(now.from)}` : now.band === "none" ? "No answer so far" : "Never changed";
+  return { id: "history", title: QUESTION.history, brief, lede, panels: [{ kind: "periods", periods, day }] };
 }
 
 function times(value: number): string {
@@ -368,7 +490,20 @@ function reasonsCard(facts: Partial<Facts>, rows: LabRow[], day: string, edit: E
     if (met.length > 0) panels.push({ kind: "rules", review, rules: met });
   }
   if (rows.length > 0) panels.push({ kind: "labs", rows, before, after: now, day });
-  return { id: "reasons", title: "Why the labs read it this way", lede: parts.join(" "), panels };
+  const steps = before
+    ? [
+        joined.length > 0 ? `${count(joined.length, "lab")} joined` : "",
+        moved.length > 0 ? `${number(moved.length)} changed ${moved.length === 1 ? "its mind" : "their minds"}` : "",
+        left.length > 0 ? `${number(left.length)} withdrew` : "",
+      ].filter(Boolean)
+    : [];
+  const brief =
+    rows.length === 0
+      ? "No lab has judged it"
+      : steps.length > 0
+        ? capital(list(steps))
+        : `${count(labs.length, "answer")} on file, none of them new`;
+  return { id: "reasons", title: QUESTION.reasons, brief, lede: parts.join(" "), panels };
 }
 
 /* -- What it does ---------------------------------------------------------- */
@@ -419,7 +554,8 @@ function effectCard({ subject, locus, effect }: Partial<Facts>): Card | null {
   const { predictions, codon, frame, protein, decays } = effect;
   const gene = subject.gene ?? "the gene";
   const panels: Panel[] = [];
-  let title = "What it does to the protein";
+  const title = QUESTION.effect;
+  let brief = "";
   let lede = "";
 
   const junction = locus?.model ? nearestJunction(locus.model, positionAt(locus, locus.at)) : null;
@@ -427,7 +563,7 @@ function effectCard({ subject, locus, effect }: Partial<Facts>): Card | null {
   const total = protein?.length ?? frame?.total ?? null;
 
   if (frame && frame.untilStop !== null && locus && (locus.observed.length - locus.reference.length) % 3 !== 0) {
-    title = "What it does to the reading frame";
+    brief = "It scrambles the protein from there on";
     const by = locus.observed.length - locus.reference.length;
     const amount = Math.abs(by);
     lede =
@@ -438,7 +574,7 @@ function effectCard({ subject, locus, effect }: Partial<Facts>): Card | null {
     panels.push({ kind: "frame", frame });
     if (protein) panels.push({ kind: "protein", map: protein, residue: frame.residue, until: frame.residue + frame.untilStop });
   } else if (atSplice && junction && locus) {
-    title = "What it does to the splice site";
+    brief = "It breaks a cutting mark in the gene";
     lede =
       `Before a cell reads ${gene}, it cuts out the stretches between exons. The two letters ${junction.side === "start" ? "just before" : "just after"} an exon mark where to cut, ` +
       `and they are almost always ${junction.side === "start" ? "AG" : "GT"}. This change breaks that mark at exon ${junction.exon}.`;
@@ -447,6 +583,18 @@ function effectCard({ subject, locus, effect }: Partial<Facts>): Card | null {
     const from = AMINO_ACIDS[codon.from] ?? null;
     const to = AMINO_ACIDS[codon.to] ?? null;
     const home = homeOf(protein, codon.number);
+    brief =
+      codon.to === "*"
+        ? "It ends the protein too early"
+        : codon.number === 1
+          ? "It breaks the start signal"
+          : codon.from === codon.to
+            ? "The protein stays the same"
+            : codon.from === "*"
+              ? "The protein runs on too long"
+              : from && to
+                ? `Swaps ${from.name} for ${to.name} in the protein`
+                : "It changes the protein";
     if (codon.to === "*") {
       lede = `Codon ${number(codon.number)} changes from ${codon.before} to ${codon.after}, which means stop. `;
       lede += total
@@ -472,17 +620,22 @@ function effectCard({ subject, locus, effect }: Partial<Facts>): Card | null {
   } else if (frame) {
     const stop = frame.swap?.gained.indexOf("*") ?? -1;
     lede = inStep(frame);
+    brief = stop >= 0 ? "It ends the protein too early" : frame.swap && !frame.swap.lost && !frame.swap.gained ? "The protein stays the same" : "It changes a few building blocks of the protein";
     if (decays) lede += " Because the stop comes so early in the message, cells usually destroy it before making any protein.";
     panels.push({ kind: "frame", frame });
     if (protein) panels.push({ kind: "protein", map: protein, residue: frame.residue, until: stop < 0 ? null : frame.residue + stop });
   } else {
     lede = elsewhere(subject, locus, predictions?.consequence ?? null);
+    brief = "It lies outside the protein's code";
+    if (!locus?.model || lede.includes("could not be read")) brief = "The effect could not be worked out";
+    else if (!locus.model.cds) brief = "It is in a gene that makes RNA, not protein";
+    else if (lede.startsWith("The change crosses")) brief = "It crosses the edge of an exon";
     if (junction && locus && Math.abs(junction.distance) <= 20) panels.push({ kind: "splice", locus, ...junction });
   }
 
   const items = predictionsOf(effect.predictions);
   if (items.length > 0 || effect.missing) panels.push({ kind: "predictions", items, missing: effect.missing ?? null });
-  return { id: "effect", title, lede: lede.trim(), panels };
+  return { id: "effect", title, brief, lede: lede.trim(), panels };
 }
 
 /** A change of several letters that leaves the rest of the protein in step. */
@@ -603,11 +756,12 @@ function hardlyRead({ population, subject }: Partial<Facts>): boolean {
 function populationCard(facts: Partial<Facts>): Card | null {
   const { population, subject } = facts;
   if (!population) return null;
-  const title = "Who carries it";
+  const title = QUESTION.population;
   if (population === "absent") {
     return {
       id: "population",
       title,
+      brief: `Not seen in ${number(GNOMAD_PEOPLE)} people`,
       lede: `Nobody in gnomAD, a collection of DNA from ${number(GNOMAD_PEOPLE)} people, is known to carry it. Harmful changes are nearly always rare, but most rare changes are harmless.`,
       panels: [],
     };
@@ -623,7 +777,8 @@ function populationCard(facts: Partial<Facts>): Card | null {
     lede += ` ${capital(count(hemizygotes, "person", "people"))} with only one X chromosome ${hemizygotes === 1 ? "has" : "have"} it on that one.`;
   }
   if (hardlyRead(facts)) lede += " Elsewhere it reads more than 100,000 copies, so this spot is hard to read and the number says little.";
-  return { id: "population", title, lede, panels: [{ kind: "people", frequency: population }] };
+  const brief = hardlyRead(facts) ? "Hard to tell at this spot" : hits === 0 ? "Not seen" : `${capital(oneIn(hits, total))} gene copies`;
+  return { id: "population", title, brief, lede, panels: [{ kind: "people", frequency: population }] };
 }
 
 /* -- What is known next door ----------------------------------------------- */
@@ -639,11 +794,11 @@ function sameResidue(neighbours: Neighbours, residue: number | null): Neighbour[
 
 function neighboursCard({ subject, neighbours, effect }: Partial<Facts>): Card | null {
   if (!neighbours || !subject) return null;
-  const title = "What is known next door";
+  const title = QUESTION.neighbours;
   const { items } = neighbours;
   const letters = neighbours.to - neighbours.from + 1;
   if (items.length === 0) {
-    return { id: "neighbours", title, lede: `ClinVar lists no other change in the ${number(letters)} letters around it.`, panels: [] };
+    return { id: "neighbours", title, brief: "No other change on file", lede: `ClinVar lists no other change in the ${number(letters)} letters around it.`, panels: [] };
   }
   const harmful = items.filter((item) => HARMFUL.includes(item.band)).length;
   const uncertain = items.filter((item) => item.band === "uncertain" || item.band === "conflicting").length;
@@ -658,16 +813,17 @@ function neighboursCard({ subject, neighbours, effect }: Partial<Facts>): Card |
         ? `, and it is ${bad === 1 ? "" : "not "}read as harmful.`
         : `, ${bad === 0 ? "none" : bad === same.length ? "all" : number(bad)} read as harmful.`;
   }
-  return { id: "neighbours", title, lede, panels: [{ kind: "nearby", neighbours, same }] };
+  const brief = `${count(items.length, "other change")}, ${harmful === 0 ? "none" : number(harmful)} harmful`;
+  return { id: "neighbours", title, brief, lede, panels: [{ kind: "nearby", neighbours, same }] };
 }
 
 /* -- What the labs cite ---------------------------------------------------- */
 
 function papersCard({ papers, past, history, reviews }: Partial<Facts>, dated: boolean): Card | null {
   if (!papers || !history) return null;
-  const title = "What the labs cite";
+  const title = QUESTION.papers;
   if (papers.items.length === 0) {
-    return { id: "papers", title, lede: "No lab has cited a published study for this change.", panels: [] };
+    return { id: "papers", title, brief: "None cited", lede: "No lab has cited a published study for this change.", panels: [] };
   }
   const before = past?.snapshot ? new Set(past.snapshot.pmids) : null;
   const items = papers.items
@@ -683,7 +839,8 @@ function papersCard({ papers, past, history, reviews }: Partial<Facts>, dated: b
         ? ` ${papers.total === 1 ? "It was" : "All of them were"} already cited on ${when}.`
         : ` ${number(fresh)} ${fresh === 1 ? "was" : "were"} not in the record on ${when}.`;
   }
-  return { id: "papers", title, lede, panels: [{ kind: "papers", items, dated }] };
+  const brief = `${count(papers.total, "study", "studies")}${fresh > 0 ? `, ${number(fresh)} new` : ""}`;
+  return { id: "papers", title, brief, lede, panels: [{ kind: "papers", items, dated }] };
 }
 
 /* -- What doesn't fit ------------------------------------------------------ */
@@ -699,7 +856,8 @@ function checkCard(
   const items = cautionsFor(facts, rows, verdict, day, today);
   return {
     id: "check",
-    title: "What doesn't fit",
+    title: QUESTION.check,
+    brief: items.length === 0 ? "Nothing found" : `${capital(count(items.length, "thing"))} to keep in mind`,
     lede:
       items.length === 0
         ? "Nothing in these records contradicts the reading."
@@ -935,12 +1093,8 @@ function writeCard(
     verdict.kind === "moved" || verdict.kind === "refined"
       ? "Nobody is sure to tell you when a reading changes: labs and clinics each have their own rules for it. These are fair questions for the clinic that ordered the test, or for a genetic counsellor."
       : "These are fair questions for the clinic that ordered the test, or for a genetic counsellor.";
-  return {
-    id: "write",
-    title: "What to ask",
-    lede,
-    panels: [{ kind: "questions", items: edit?.questions.length ? edit.questions : questionsFor(facts, verdict, rows, day) }],
-  };
+  const items = edit?.questions.length ? edit.questions : questionsFor(facts, verdict, rows, day);
+  return { id: "write", title: QUESTION.write, brief: `${capital(count(items.length, "question"))} and a letter`, lede, panels: [{ kind: "questions", items }] };
 }
 
 /** A letter someone can print, complete and send. `day` is null when the date of the report is not known. */

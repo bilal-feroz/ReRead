@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Timed } from "@/agents/facts";
 import { begin, fold } from "@/ui/fold";
 
-const plan: Timed = { t: 0, type: "plan", mode: "rules", agents: [{ id: "history", name: "Archivist", task: "Lays out the past" }] };
+const plan: Timed = { t: 0, type: "plan", mode: "rules", agents: [{ id: "history", task: "Lays out the past" }] };
 const call = (t: number, state: "open" | "ok" | "failed", ms: number): Timed => ({
   t, type: "call", call: 1, agent: "history", source: "ClinVar", what: "the record", url: null, state, ms,
 });

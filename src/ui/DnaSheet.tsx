@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { ArrowRight, RotateCcw } from "lucide-react";
 
-import { shortReading } from "@/genome/reading";
+import { plainReading } from "@/genome/reading";
 import { count, number } from "@/genome/say";
 
 import type { Pasted } from "./App";
@@ -124,7 +124,7 @@ function Differences({
                             ? "ClinVar did not answer"
                             : answer === null
                               ? "Nothing filed in ClinVar"
-                              : `${shortReading(answer.description)}, says ClinVar`}
+                              : `${plainReading(answer.description)} today, says ClinVar`}
                       </span>
                     </span>
                   </button>

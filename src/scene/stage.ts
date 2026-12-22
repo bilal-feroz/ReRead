@@ -280,6 +280,8 @@ const LAY_DOWN = new Matrix4().set(0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0,
 const FLIP = new Matrix4().makeScale(1, -1, -1);
 const SIZE = new Matrix4().makeScale(EXTENT, EXTENT, EXTENT);
 const NO_TINT = new Float32Array(4);
+/** The two strands are fired darker than the letters between them, so the twisted ladder reads at a glance. A neutral grey: colour is kept for evidence. */
+const SPINE = new Float32Array([0.05, 0.056, 0.064, 0.9]);
 
 export class HelixStage {
   /** Called after each drawn frame, so labels can follow the molecule. */
@@ -760,8 +762,8 @@ export class HelixStage {
         1 - smooth((edge + 0.5) / 7),
         smooth((Math.abs(u) - (REACH - 12)) / 11),
       );
-      this.pieces.get(`backbone${detail}`)?.add(matrix, NO_TINT, fade);
-      this.pieces.get(`backbone${detail}`)?.add(partner, NO_TINT, fade);
+      this.pieces.get(`backbone${detail}`)?.add(matrix, SPINE, fade);
+      this.pieces.get(`backbone${detail}`)?.add(partner, SPINE, fade);
       this.pieces.get(`${pair.base}${detail}`)?.add(matrix, pair.tint.now, fade);
       this.pieces.get(`${COMPLEMENT[pair.base]}${detail}`)?.add(partner, pair.partner.now, fade);
 

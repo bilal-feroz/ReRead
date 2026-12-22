@@ -30,51 +30,65 @@
 .note {
   position: absolute;
   left: 0;
-  bottom: 6px;
+  bottom: 0;
   display: grid;
-  justify-items: center;
   width: max-content;
-  translate: -50% 0;
+  padding-left: 16px;
+  border-left: 1px solid var(--ink);
 }
 
-.label {
-  font-family: var(--mono);
-  font-size: 13px;
-  line-height: 20px;
+.title {
+  font-size: 15px;
+  line-height: 24px;
   color: var(--ink-2);
 }
 
-.edit {
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-  font-family: var(--mono);
-  font-size: 28px;
+.then,
+.now {
+  display: grid;
+  grid-template-columns: 52px 14px max-content;
+  align-items: center;
+  justify-items: start;
+  gap: 10px;
+  font-size: 22px;
   line-height: 32px;
 }
 
-.before {
+.then > span:first-child,
+.now > span:first-child {
+  font-size: 15px;
+  color: var(--ink-2);
+}
+
+.then {
+  transition: color var(--enter) var(--ease);
+}
+
+.callout[data-settled] .then {
   color: var(--ink-3);
 }
 
-.after {
-  display: grid;
-  justify-items: center;
-  animation: insert 460ms var(--ease) 220ms both;
+.now {
+  opacity: 0;
+  transform: translateY(-8px);
 }
 
-.after b {
-  font-weight: 600;
+.callout[data-settled] .now {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--enter) var(--ease) 360ms,
+    transform var(--enter) var(--ease) 360ms;
 }
 
-.after svg {
-  margin-top: 2px;
-  margin-bottom: 4px;
+.now b {
+  font-weight: 500;
 }
 
-@keyframes insert {
-  from {
-    opacity: 0;
-    transform: translateY(-8px);
+@media (max-width: 480px) {
+  .then,
+  .now {
+    font-size: 19px;
+    line-height: 28px;
   }
 }

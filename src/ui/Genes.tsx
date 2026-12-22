@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { RotateCcw, Search } from "lucide-react";
 
 import drift from "@/data/drift.json";
+import { knownFor } from "@/data/genes-in-words";
 import { readName } from "@/genome/name";
 import type { Band } from "@/genome/reading";
 import { count, list, number, shortMonth } from "@/genome/say";
@@ -38,8 +39,8 @@ interface Study {
 
 const SORTS: readonly { band: Band | "then"; name: string }[] = [
   { band: "then", name: "Uncertain in 2023" },
-  { band: "pathogenic", name: "Now pathogenic" },
-  { band: "benign", name: "Now benign" },
+  { band: "pathogenic", name: "Now harmful" },
+  { band: "benign", name: "Now harmless" },
   { band: "conflicting", name: "Labs disagree" },
 ];
 const FIRST = "BRCA1";
@@ -68,10 +69,10 @@ function read(
     gene,
     then,
     fates: [
-      { band: "pathogenic" as Band, label: "Pathogenic", variants: pathogenic },
+      { band: "pathogenic" as Band, label: "Harmful", variants: pathogenic },
       { band: "conflicting" as Band, label: "Labs disagree", variants: conflicting },
       { band: "uncertain" as Band, label: "Still uncertain", variants: uncertain },
-      { band: "benign" as Band, label: "Benign", variants: benign },
+      { band: "benign" as Band, label: "Harmless", variants: benign },
       { band: "none" as Band, label: "Gone or other", variants: then - pathogenic - benign - conflicting - uncertain },
     ],
   }));
@@ -129,10 +130,10 @@ export function Genes({ asked, onRead }: { asked: string | null; onRead: Read })
   return (
     <section ref={section} id="genes" className={below.section}>
       <header className={styles.head}>
-        <h2 className={below.title}>Some genes move more than others</h2>
+        <h2 className={below.title}>Look up a gene</h2>
         <p className={below.text}>
-          What the uncertain variants of {drift.then.label} are called now, gene by gene. Pick one to see the variants that
-          crossed between uncertain and pathogenic.
+          What the uncertain changes of {drift.then.label} are called now, gene by gene. Pick a gene to see the ones that
+          went from uncertain to harmful, or back.
         </p>
       </header>
       {state === "failed" ? (
@@ -185,7 +186,7 @@ export function Genes({ asked, onRead }: { asked: string | null; onRead: Read })
               ))}
             </ul>
             {ready && found.length === 0 && (
-              <p className={styles.none}>No gene starts with {text.trim()}. Only genes with 25 or more uncertain variants are listed</p>
+              <p className={styles.none}>No gene starts with {text.trim()}. Only genes with 25 or more uncertain changes are listed</p>
             )}
             {found.length > shown && (
               <button type="button" className={styles.more} onClick={() => setShown(shown + ROWS)}>
@@ -201,8 +202,8 @@ export function Genes({ asked, onRead }: { asked: string | null; onRead: Read })
                 <>
                   <h3 className={styles.name}>{wanted.toUpperCase()}</h3>
                   <p className={below.text}>
-                    Fewer than 25 variants in this gene were uncertain in {drift.then.label}, too few to count. A single
-                    variant can still be read by its name.
+                    Fewer than 25 changes in this gene were uncertain in {drift.then.label}, too few to count. A single
+                    change can still be looked up by its name.
                   </p>
                 </>
               )
@@ -238,6 +239,7 @@ function Detail({ gene, movers, onRead }: { gene: Gene; movers: Mover[]; onRead:
   return (
     <>
       <h3 className={styles.name}>{gene.gene}</h3>
+      {knownFor(gene.gene) && <p className={below.text}>Linked to {knownFor(gene.gene)}</p>}
       <p className={below.text}>{inWords(gene)}</p>
       <Bar gene={gene} tall />
       <ul className={styles.legend}>
@@ -252,11 +254,11 @@ function Detail({ gene, movers, onRead }: { gene: Gene; movers: Mover[]; onRead:
       </ul>
       <h4 className={styles.crossed}>
         {movers.length === 0
-          ? "None of its variants crossed between uncertain and pathogenic"
+          ? "None went from uncertain to harmful, or back"
           : list(
               [
-                up > 0 ? `${number(up)} went from uncertain to pathogenic` : "",
-                down > 0 ? `${number(down)} went from pathogenic to uncertain` : "",
+                up > 0 ? `${number(up)} went from uncertain to harmful` : "",
+                down > 0 ? `${number(down)} went from harmful to uncertain` : "",
               ].filter(Boolean),
             )}
       </h4>
@@ -269,7 +271,7 @@ function Detail({ gene, movers, onRead }: { gene: Gene; movers: Mover[]; onRead:
                 <span className={styles.pair}>
                   <Chip band={mover.harmful ? "uncertain" : "pathogenic"} />
                   <Chip band={mover.harmful ? "pathogenic" : "uncertain"} />
-                  <span className="sr">{mover.harmful ? "Uncertain, now pathogenic" : "Pathogenic, now uncertain"}</span>
+                  <span className="sr">{mover.harmful ? "Uncertain, now harmful" : "Harmful, now uncertain"}</span>
                 </span>
                 <span className={`mono ${styles.change}`}>
                   {coding ?? mover.name}
@@ -300,10 +302,10 @@ function inWords(gene: Gene): string {
   ];
   const moved = [
     conflicting > 0 ? `labs disagree on ${number(conflicting)}` : "",
-    benign > 0 ? `${number(benign)} ${benign === 1 ? "is" : "are"} benign` : "",
-    pathogenic > 0 ? `${number(pathogenic)} ${pathogenic === 1 ? "is" : "are"} pathogenic` : "",
+    benign > 0 ? `${number(benign)} ${benign === 1 ? "is" : "are"} harmless` : "",
+    pathogenic > 0 ? `${number(pathogenic)} ${pathogenic === 1 ? "is" : "are"} harmful` : "",
   ].filter(Boolean);
-  return `${count(gene.then, "variant")} ${gene.then === 1 ? "was" : "were"} uncertain in ${drift.then.label}. ${number(uncertain)} still ${
+  return `${count(gene.then, "change")} ${gene.then === 1 ? "was" : "were"} uncertain in ${drift.then.label}. ${number(uncertain)} still ${
     uncertain === 1 ? "is" : "are"
   }${moved.length > 0 ? `, ${list(moved)}` : ""}.`;
 }

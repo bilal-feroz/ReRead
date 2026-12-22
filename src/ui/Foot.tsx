@@ -9,7 +9,7 @@ import { Wordmark } from "./marks";
 const LIMITS = [
   {
     title: "Not a diagnosis",
-    text: "ReRead shows what public records say about a variant. What that means for one person depends on their history and their family, and is for a doctor or genetic counsellor to say.",
+    text: "ReRead shows what public records say about a change in DNA. What that means for one person depends on their history and their family, and is for a doctor or genetic counsellor to say.",
   },
   {
     title: "Only what is on file",
@@ -17,7 +17,7 @@ const LIMITS = [
   },
   {
     title: "What leaves your browser",
-    text: "Pasted DNA never does. The name of a variant is sent to the databases that hold its record. There are no accounts and no trackers.",
+    text: "Pasted DNA never does. The name of a change is sent to the databases that hold its record. There are no accounts and no trackers.",
   },
 ];
 
@@ -64,7 +64,7 @@ export function Foot() {
         ))}
       </p>
       <nav aria-label="More">
-        <Link href="/methods">How it works</Link>
+        <Link href="/methods">Methods</Link>
         <a href="https://github.com/bilal-feroz/ReRead" target="_blank" rel="noreferrer">
           Source code
         </a>

@@ -9,6 +9,7 @@ import type { Timed } from "@/agents/facts";
 import loci from "@/data/featured-loci.json";
 import { FEATURED } from "@/data/featured";
 import { parseQuery } from "@/genome/query";
+import { plainReading } from "@/genome/reading";
 import { endOfMonth } from "@/genome/say";
 import { begin, fold } from "@/ui/fold";
 import { previewLocus } from "@/ui/preview";
@@ -34,6 +35,8 @@ describe.each(FEATURED)("$label", (item) => {
   it("said then and says now what the start page promises", () => {
     expect(verdict.after.band).toBe(item.now);
     expect((verdict.before ?? verdict.after).band).toBe(item.then);
+    expect(plainReading(verdict.after.text)).toBe(item.is);
+    expect(plainReading((verdict.before ?? verdict.after).text)).toBe(item.was);
   });
 
   it("looks the same while it is typed and once it is read", () => {
@@ -45,15 +48,16 @@ describe.each(FEATURED)("$label", (item) => {
   });
 
   it("composes cards without a hole in any sentence", () => {
-    const { cards } = compose(reading.facts, day, saved);
+    const { cards, story } = compose(reading.facts, day, saved);
     expect(Object.keys(cards).length).toBeGreaterThanOrEqual(7);
     const sentences = Object.values(cards).flatMap((card) => [
       card.title,
+      card.brief,
       card.lede,
       ...card.panels.flatMap((panel) => (panel.kind === "cautions" ? panel.items.flatMap((c) => [c.title, c.text]) : panel.kind === "questions" ? panel.items : [])),
     ]);
     const questions = Object.values(cards).flatMap((card) => card.panels.flatMap((panel) => (panel.kind === "questions" ? panel.items : [])));
-    for (const sentence of [...sentences, ...letterFor(reading.facts, verdict, questions, day, saved)]) {
+    for (const sentence of [...sentences, ...Object.values(story!).filter((line) => line !== null), ...letterFor(reading.facts, verdict, questions, day, saved)]) {
       expect(sentence).not.toMatch(/undefined|null|NaN|\[object|\s{2,}|\.\.(?!\.)|^\s*$/);
     }
   });

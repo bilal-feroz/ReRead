@@ -36,6 +36,56 @@
   text-decoration-color: currentcolor;
 }
 
+/* -- In short -------------------------------------------------------------- */
+
+.short {
+  min-height: 420px;
+  padding: 24px var(--pad) 28px;
+}
+
+.short h2 {
+  font-size: 24px;
+  line-height: 32px;
+  letter-spacing: -0.016em;
+}
+
+.short dl {
+  display: grid;
+  gap: 16px;
+  padding-top: 12px;
+  animation: settle var(--enter) var(--ease);
+}
+
+.short dt {
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--ink-3);
+}
+
+.short dd {
+  font-size: 17px;
+  line-height: 25px;
+}
+
+.letter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  margin-top: 24px;
+  padding: 0 16px 0 14px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--sheet-raised);
+  font-size: 15px;
+  font-weight: 500;
+  transition: background-color var(--quick) var(--ease);
+}
+
+.letter:hover {
+  background: #35383a;
+}
+
 .section {
   padding: 28px var(--pad) 32px;
 }
@@ -59,11 +109,6 @@
 
 .head span {
   font-size: 14px;
-  color: var(--ink-3);
-}
-
-.section[data-state="waiting"] h2,
-.section[data-state="working"] h2 {
   color: var(--ink-3);
 }
 
@@ -92,10 +137,6 @@
   font-size: 15px;
   line-height: 24px;
   color: var(--ink-3);
-}
-
-.section[data-state="working"] .pending {
-  color: var(--ink-2);
 }
 
 .failed {

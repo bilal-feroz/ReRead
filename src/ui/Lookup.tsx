@@ -11,7 +11,7 @@ const MONTHS = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December",
 ];
-const IDLE = "Also takes rs numbers, ClinVar IDs, positions, gene names and raw DNA";
+const IDLE = "Also takes rs numbers, ClinVar IDs, gene names and raw DNA";
 /** ClinVar opened in 2013; nothing can be compared with an earlier day. */
 const FIRST_YEAR = 2013;
 
@@ -64,7 +64,7 @@ export function Lookup({ text, since, onText, onSince, onAsk, place, idle = IDLE
     <form className={styles.lookup} data-compact={compact || undefined} onSubmit={submit} noValidate>
       <div className={styles.field}>
         <label className={compact ? "sr" : styles.label} htmlFor={`${id}-text`}>
-          Variant or DNA
+          The change, as your report writes it
         </label>
         <textarea
           ref={field}
@@ -108,7 +108,7 @@ export function Lookup({ text, since, onText, onSince, onAsk, place, idle = IDLE
         </span>
       </div>
       <button className={styles.ask} type="submit" disabled={busy}>
-        <span>{compact ? "Read" : "Read it again"}</span>
+        <span>{compact ? "Check" : "Check it"}</span>
         <ArrowRight size={18} strokeWidth={1.75} aria-hidden />
       </button>
       <p id={`${id}-hint`} className={styles.hint} data-bad={complaint !== null || undefined} aria-live="polite">

@@ -17,7 +17,7 @@ export function StageControls({ withChange, onChange, atoms, onAtoms, changes = 
         <Pair
           label="Letters shown"
           options={[
-            { value: false, name: "Reference" },
+            { value: false, name: "Usual DNA" },
             { value: true, name: changes === 1 ? "With the change" : "With the changes" },
           ]}
           value={withChange}
@@ -25,7 +25,7 @@ export function StageControls({ withChange, onChange, atoms, onAtoms, changes = 
         />
       )}
       <button type="button" className={styles.single} aria-pressed={atoms} onClick={() => onAtoms(!atoms)}>
-        Atoms
+        Show atoms
       </button>
     </div>
   );

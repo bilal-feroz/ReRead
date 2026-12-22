@@ -108,7 +108,7 @@ describe("the verdict", () => {
     const verdict = verdictOf(facts, "2022-03-31")!;
     expect(verdict.lines).toEqual([
       "ClinVar changed its reading on 21 May 2023.",
-      "That label is about medicines. Of 3 labs that read the change for disease, 2 say pathogenic.",
+      "That label is about medicines. Of 3 labs that read the change for disease, 2 say harmful.",
     ]);
     const cautions = cautionsFor(facts, followLabs(null, facts.history!.now), verdict, "2022-03-31", "2026-12-22");
     expect(cautions).toContainEqual({

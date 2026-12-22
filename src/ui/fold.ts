@@ -16,7 +16,6 @@ export interface CallRecord {
 
 export interface AgentState {
   id: AgentId;
-  name: string;
   task: string;
   state: "waiting" | "working" | "done" | "failed";
   note: string;
@@ -58,11 +57,11 @@ export function fold(reading: Reading, event: Timed): Reading {
     case "plan": {
       const known = new Map(reading.agents.map((agent) => [agent.id, agent]));
       next.mode = event.mode;
-      next.agents = event.agents.map(({ id, name, task }) => {
+      next.agents = event.agents.map(({ id, task }) => {
         const agent = known.get(id);
         return agent
-          ? { ...agent, name, task }
-          : { id, name, task, state: "waiting", note: "", calls: [], from: null, to: null };
+          ? { ...agent, task }
+          : { id, task, state: "waiting", note: "", calls: [], from: null, to: null };
       });
       return next;
     }

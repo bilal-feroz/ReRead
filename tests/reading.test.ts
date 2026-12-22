@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { bandOf, moveBetween, sameReading, shortReading, starsOf } from "@/genome/reading";
+import { bandOf, moveBetween, plainReading, sameReading, shortReading, starsOf, whatItMeans } from "@/genome/reading";
 
 describe("bandOf", () => {
   it.each([
@@ -28,6 +28,28 @@ describe("bandOf", () => {
     [null, "none"],
   ])("reads %j as %s", (text, band) => {
     expect(bandOf(text)).toBe(band);
+  });
+});
+
+describe("plainReading", () => {
+  it.each([
+    ["Pathogenic", "Harmful"],
+    ["Likely pathogenic", "Likely harmful"],
+    ["Pathogenic/Likely pathogenic", "Harmful or likely harmful"],
+    ["Pathogenic, low penetrance", "Harmful, low penetrance"],
+    ["Uncertain significance", "Uncertain"],
+    ["Conflicting classifications of pathogenicity", "Labs disagree"],
+    ["Conflicting classifications of pathogenicity; risk factor", "Labs disagree, risk factor"],
+    ["Benign/Likely benign", "Harmless or likely harmless"],
+    ["drug response", shortReading("drug response")],
+  ])("puts %j as %j, without softening it", (official, plain) => {
+    expect(plainReading(official)).toBe(plain);
+  });
+
+  it("claims 90% only for the likely ones", () => {
+    expect(whatItMeans("Likely pathogenic")).toContain("90%");
+    expect(whatItMeans("Likely benign")).toContain("90%");
+    for (const other of ["Pathogenic", "Benign", "Pathogenic/Likely pathogenic", "Uncertain significance"]) expect(whatItMeans(other)).not.toContain("90%");
   });
 });
 

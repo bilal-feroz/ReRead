@@ -41,24 +41,26 @@ export function groundFor(window: { width: number; height: number }, measured: R
 }
 
 /**
- * How the molecule is held while a card is being read: close for what the change
- * does, from further off for its neighbours, and always small enough to stand in
- * its room together with the row of letters below it.
+ * How the molecule is held while an agent's findings are open: close for what the
+ * change does, from further off for its neighbours, and always small enough to
+ * stand in its room together with the row of letters below it. The letters carry
+ * no more than the open findings call for.
  */
 export function poseFor(
   active: AgentId | null,
   { width, height, open, room }: Ground,
-  wantsDots = true,
-): { view: Partial<StageView>; dots: boolean } {
+): { view: Partial<StageView>; dots: boolean; acids: boolean } {
   const free = room.bottom - room.top;
-  const dots = wantsDots && free > 320;
-  const strip = dots ? 136 : 84;
-  const letters = active === "effect" ? 13 : active === "neighbours" ? Math.max(20, open / 27) : 17;
+  const acids = active === "effect";
+  const dots = active === "neighbours" && free > 320;
+  const strip = dots ? 136 : acids ? 84 : 60;
+  const letters = active === "effect" ? 13 : active === "neighbours" ? Math.max(20, open / 27) : 21;
   const wanted = Math.min(open / letters, 74) / RISE;
   const scale = Math.max(4.5, Math.min(wanted, (free - strip) / (ABOVE + BELOW)));
   const spare = Math.max(0, free - strip - scale * (ABOVE + BELOW));
   return {
     dots,
+    acids,
     view: {
       span: width / (scale * RISE),
       yaw: active === "effect" ? 21 : 25,

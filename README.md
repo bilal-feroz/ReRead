@@ -131,7 +131,7 @@ npm run dev
 
 Then open http://localhost:3000. The examples on the start page are saved copies of readings made on 22 December 2026, labelled as such, and work even when a database is down. Everything else is read live and takes 10 to 40 seconds; the answer itself is there after the first few.
 
-`npm run check` runs the types, the linter and 346 tests. `npm run build` and `npm start` serve the finished site.
+`npm run check` runs the types, the linter and 357 tests. `npm run build` and `npm start` serve the finished site.
 
 Two things are optional. Their settings go into `.env.local`, a copy of `.env.example`:
 

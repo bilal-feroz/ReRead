@@ -28,6 +28,19 @@ export type AgentId =
   | "check"
   | "write";
 
+/** The one question each agent answers. */
+export const QUESTION: Readonly<Record<AgentId, string>> = {
+  locate: "Where is it?",
+  history: "What did it say before?",
+  reasons: "Why do labs say so?",
+  effect: "What does it do?",
+  population: "How common is it?",
+  neighbours: "What is known nearby?",
+  papers: "Which studies back it?",
+  check: "What doesn’t fit?",
+  write: "What should I ask?",
+};
+
 export interface Subject {
   /** ClinVar variation number, or null when nobody has filed this change. */
   id: string | null;
@@ -170,7 +183,7 @@ export interface Edit {
 type FactEvent = { [K in keyof Facts]: { type: "fact"; key: K; value: Facts[K] } }[keyof Facts];
 
 export type ReadEvent =
-  | { type: "plan"; agents: { id: AgentId; name: string; task: string }[]; mode: "rules" | "claude" }
+  | { type: "plan"; agents: { id: AgentId; task: string }[]; mode: "rules" | "claude" }
   | { type: "agent"; id: AgentId; state: "working" | "done" | "failed"; note: string }
   | {
       type: "call";

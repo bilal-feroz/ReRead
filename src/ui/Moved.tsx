@@ -34,8 +34,8 @@ interface Fate {
 const FATES: readonly Fate[] = shareOut([
   { band: "uncertain", label: "Still uncertain", variants: BECAME[at("uncertain")]! },
   { band: "conflicting", label: "Labs disagree", variants: BECAME[at("conflicting")]! },
-  { band: "benign", label: "Benign", variants: BECAME[at("benign")]! },
-  { band: "pathogenic", label: "Pathogenic", variants: BECAME[at("pathogenic")]! },
+  { band: "benign", label: "Harmless", variants: BECAME[at("benign")]! },
+  { band: "pathogenic", label: "Harmful", variants: BECAME[at("pathogenic")]! },
   { band: "none", label: "Gone or other", variants: BECAME[at("absent")]! + BECAME[at("other")]! },
 ]);
 const MOVED = START - FATES[0]!.variants - FATES[4]!.variants;
@@ -100,10 +100,11 @@ export function Moved({ onRead }: { onRead: Read }) {
     <section id="moved" className={below.section}>
       <div className={styles.moved}>
         <div className={styles.words}>
-          <h2 className={below.title}>About {oneIn(MOVED, START)} uncertain readings has moved since January 2023</h2>
+          <h2 className={below.title}>About {oneIn(MOVED, START)} uncertain results has changed since January 2023</h2>
           <p className={below.text}>
-            Every variant in two complete ClinVar releases, matched one by one. {number(START)} were uncertain in January
-            2023. Each mark stands for {number(Math.round(START / MARKS))} of them.
+            ClinVar is the public record where labs file what they make of a change in DNA. We matched two complete copies
+            of it, one by one. {number(START)} changes were uncertain in January 2023, and each mark stands for{" "}
+            {number(Math.round(START / MARKS))} of them.
           </p>
           <Pair
             label="Release shown"
@@ -119,7 +120,7 @@ export function Moved({ onRead }: { onRead: Read }) {
               <tr>
                 <th scope="col">{drift.now.label}</th>
                 <th scope="col">In 1,000</th>
-                <th scope="col">Variants</th>
+                <th scope="col">Changes</th>
               </tr>
             </thead>
             <tbody>
@@ -147,7 +148,7 @@ export function Moved({ onRead }: { onRead: Read }) {
           <div
             ref={field}
             role="img"
-            aria-label={`A thousand uncertain variants from ${drift.then.label}. By ${drift.now.label}, ${FATES.map((fate) => `${fate.marks} ${fate.label.toLowerCase()}`).join(", ")}.`}
+            aria-label={`A thousand uncertain changes from ${drift.then.label}. By ${drift.now.label}, ${FATES.map((fate) => `${fate.marks} ${fate.label.toLowerCase()}`).join(", ")}.`}
             className={styles.field}
             data-now={now || undefined}
             data-only={pointed ?? pinned ?? undefined}
@@ -155,7 +156,7 @@ export function Moved({ onRead }: { onRead: Read }) {
             <Marks />
           </div>
           <figcaption className={below.text}>
-            It runs the other way too. Of {number(HARMFUL)} variants filed as pathogenic back then, {number(SOFTENED)} are
+            It runs the other way too. Of {number(HARMFUL)} changes called harmful back then, {number(SOFTENED)} are
             uncertain today. One of them is{" "}
             <button type="button" className={below.link} onClick={() => onRead({ text: "MYBPC3 c.26-2A>G", since: "2022-06" })}>
               MYBPC3 c.26-2A&gt;G
