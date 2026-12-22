@@ -194,6 +194,9 @@ function readCodons(
     const [a, b, c] = [coding[i]!, coding[i + 1]!, coding[i + 2]!];
     const codon = a.base + b.base + c.base;
     const residue = CODONS[codon] ?? "X";
+    // Letters that are still read in step are held against their own codon, even when the count has shifted.
+    const home = a.index === null ? null : describeLetter(model, position(a.index)).codon;
+    const there = usual.get(home?.phase === 0 ? home.number : number);
     // A codon that an intron cuts in two is read, but cannot be shown as one group.
     if (c.at - a.at === 2) {
       codons.push({
@@ -202,7 +205,7 @@ function readCodons(
         letters: [a.id, b.id, c.id],
         codon,
         residue,
-        altered: usual.get(number) !== undefined && usual.get(number) !== residue,
+        altered: there !== undefined && there !== residue,
       });
     }
     if (residue === "*") break;

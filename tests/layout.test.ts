@@ -74,6 +74,21 @@ describe("laying out letters", () => {
     expect(changed.filter((codon) => codon.altered).map((codon) => codon.number)).toEqual([7]);
   });
 
+  it("marks what a change really alters, not what it only moves along", () => {
+    const gene = reference.gene("HBB")!;
+    const start = 5227021; // the A of ATG
+    const letters = reference.between(gene, start, start - 29)!;
+    const read = (at: number, was: string, now: string) => {
+      const codons = layOut({ chr: "11", strand: -1, start, letters, at, reference: was, observed: now, model: gene }, true).codons;
+      return codons.map((codon) => (codon.altered ? codon.residue.toLowerCase() : codon.residue)).join("");
+    };
+    expect(letters).toBe("ATGGTGCATCTGACTCCTGAGGAGAAGTCT");
+    expect(read(12, "ACT", "")).toBe("MVHLPEEKS");
+    expect(read(12, "", "AAA")).toBe("MVHLkTPEEKS");
+    // Two letters fewer: read out of step, the next codon but one is a stop.
+    expect(read(12, "AC", "")).toBe("MVHLs*");
+  });
+
   it("colours only letters with a reading", () => {
     const pairs = paint(layOut(bare("AACGTT", 2, "C", "T"), true).letters, ["pathogenic"], new Map([[4, "benign"]]));
     expect(pairs.map((pair) => Boolean(pair.glaze))).toEqual([false, false, true, false, true, false]);
