@@ -148,6 +148,12 @@ export const WORKS = {
     where: "Genetics in Medicine, 2019",
     url: pubmed(31015575),
   },
+  refseq: {
+    authors: "Goldfarb T, Kodali VK, Pujar S, et al.",
+    title: "NCBI RefSeq: reference sequence standards through 25 years of curation and annotation",
+    where: "Nucleic Acids Research, 2025",
+    url: pubmed(39526381),
+  },
 } satisfies Record<string, Work>;
 
 export type WorkId = keyof typeof WORKS;

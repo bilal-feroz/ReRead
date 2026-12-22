@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 import drift from "@/data/drift.json";
+import places from "@/data/places.json";
 import { WORKS, type WorkId } from "@/data/references";
 import validation from "@/data/validation.json";
 import { number, onDay } from "@/genome/say";
@@ -35,10 +36,10 @@ function Cite({ works }: { works: WorkId[] }) {
 }
 
 const AGENTS: readonly { name: string; job: string; asks: string }[] = [
-  { name: "Locator", job: "Finds the variant and the letters around it", asks: "ClinVar, Ensembl" },
+  { name: "Locator", job: "Finds the variant and the letters around it", asks: "ClinVar, RefSeq" },
   { name: "Archivist", job: "Lays out every reading the record ever had and opens the version that was live on the day of the report", asks: "ClinVar" },
   { name: "Examiner", job: "Follows each lab from then to now and marks up what changed in its notes", asks: "ClinVar, ClinGen" },
-  { name: "Translator", job: "Reads the gene again with the change in it, and collects predictions", asks: "Ensembl, UniProt" },
+  { name: "Translator", job: "Reads the gene again with the change in it, and collects predictions", asks: "RefSeq, Ensembl, UniProt" },
   { name: "Census", job: "Counts the change among 807,162 people", asks: "gnomAD" },
   { name: "Surveyor", job: "Looks up every change filed on the letters around it", asks: "ClinVar" },
   { name: "Librarian", job: "Fetches the studies the labs cite", asks: "PubMed" },
@@ -48,6 +49,10 @@ const AGENTS: readonly { name: string; job: string; asks: string }[] = [
 
 const checked = validation.moved.of + validation.notMoved.of;
 const right = validation.moved.right + validation.notMoved.right;
+
+const named = places.swaps.of + places.others.of;
+const placed = places.swaps.right + places.others.right;
+const backed = places.differ.filter(({ ensembl }) => ensembl === "ReRead").length;
 
 const SECTIONS: readonly { id: string; title: string; body: ReactNode }[] = [
   {
@@ -83,6 +88,39 @@ const SECTIONS: readonly { id: string; title: string; body: ReactNode }[] = [
     ),
   },
   {
+    id: "finding",
+    title: "Finding the variant",
+    body: (
+      <>
+        <p>
+          The same change can carry several names. Reports count its letters along different transcripts, a missing letter
+          in a repeat can be written at either end, and genes get renamed: GBA is GBA1 today. So a name that ClinVar does
+          not know proves nothing. Before ReRead says that nobody has filed a change, it works out where the change lies in
+          the genome and looks for records of exactly that change there.
+        </p>
+        <p>
+          One name can also mean several changes. ReRead first reads it along the gene&apos;s main transcript. Nobody has
+          filed BRCA1 c.1505_1506del there, but along ten other transcripts the same name belongs to c.4958_4959del, which
+          is pathogenic. In such a case ReRead does not choose. It shows both and asks for the transcript printed on the
+          report.
+        </p>
+        <p>
+          The letters and exons of 157 genes come with the page. For every other gene they are read from RefSeq
+          <Cite works={["refseq"]} />, or from Ensembl if RefSeq does not answer.
+        </p>
+        <p>
+          We tested this with {number(named)} changes in those 157 genes that ClinVar has both a name and a place for.
+          From the name alone, ReRead found the same place for {number(placed)}, among them{" "}
+          {places.swaps.right === places.swaps.of ? "every one" : number(places.swaps.right)} of the{" "}
+          {number(places.swaps.of)} swapped letters. In {backed} of the {places.differ.length} cases that differ, Ensembl
+          puts the name where ReRead does. Another {number(places.beyond)} lie outside the letters that come with the page
+          and were left out. The test was last run on {onDay(places.run)} and can be repeated with{" "}
+          <code>npm run data:places</code>.
+        </p>
+      </>
+    ),
+  },
+  {
     id: "past",
     title: "Going back to the day of the report",
     body: (
@@ -96,6 +134,10 @@ const SECTIONS: readonly { id: string; title: string; body: ReactNode }[] = [
           The evidence behind a past reading is harder to get. It sits in old versions of the record. Versions carry their
           own dates, so ReRead searches for the one that was live on the day and opens it. ClinVar can no longer serve some
           early versions of busy records. Then the nearest one it can serve is used, and the page says so.
+        </p>
+        <p>
+          Without a date, ReRead compares today with the last day on which ClinVar stood on another side, or with three years
+          ago if it never did.
         </p>
       </>
     ),
@@ -367,8 +409,8 @@ export default function Methods() {
               ))}
             </ol>
             <p>
-              Live data: ClinVar and PubMed (National Library of Medicine), ClinGen Evidence Repository, gnomAD 4.1, Ensembl
-              and UniProt. The atom coordinates are the table of Arnott, Campbell-Smith and Chandrasekaran in the CRC
+              Live data: ClinVar, PubMed and RefSeq (National Library of Medicine), ClinGen Evidence Repository, gnomAD 4.1,
+              Ensembl and UniProt. The atom coordinates are the table of Arnott, Campbell-Smith and Chandrasekaran in the CRC
               Handbook of Biochemistry and Molecular Biology, third edition, 1976. The amino acid structures are from
               PubChem.
             </p>

@@ -33,7 +33,7 @@ About 1 in 7 has moved. It goes the other way too: 2,141 variants that were path
 | A gene and a change | `BRCA1 c.5056C>T`, `HBB E7V`, `CFTR F508del` |
 | An rs number | `rs334` |
 | A ClinVar number | `VCV000531444` |
-| A place in the genome (GRCh38) | `17-43067626-G-A` |
+| A place in the genome (GRCh38) | `17-43067626-G-A`, `m.3243A>G` |
 | A gene | `PALB2` |
 | Raw DNA, 20 to 24,000 letters | from any of 157 genes often tested for inherited disease |
 
@@ -55,19 +55,31 @@ An agent here is a small program with one question to answer and its own sources
 
 | Agent | Job | Asks |
 |---|---|---|
-| Locator | Finds the variant and the letters around it | ClinVar, Ensembl |
+| Locator | Finds the variant and the letters around it | ClinVar, RefSeq |
 | Archivist | Lays out every reading the record ever had, and opens the version that was live on the day of the report | ClinVar |
 | Examiner | Follows each lab from then to now and marks up what changed in its notes | ClinVar, ClinGen |
-| Translator | Reads the gene again with the change in it, and collects predictions | Ensembl, UniProt |
+| Translator | Reads the gene again with the change in it, and collects predictions | RefSeq, Ensembl, UniProt |
 | Census | Counts the change among 807,162 people | gnomAD |
 | Surveyor | Looks up every change filed on the letters around it | ClinVar |
 | Librarian | Fetches the studies the labs cite | PubMed |
 | Skeptic | Holds the findings against each other and lists what does not fit | the others |
 | Scribe | Prepares the questions and the letter | the others |
 
+### Finding the variant
+
+The same change can carry several names. Reports count its letters along different transcripts, a missing letter in a repeat can be written at either end, and genes get renamed: GBA is GBA1 today. So a name that ClinVar does not know proves nothing. Before ReRead says that nobody has filed a change, it works out where the change lies in the genome and looks for records of exactly that change there.
+
+One name can also mean several changes. ReRead first reads it along the gene's main transcript. Nobody has filed BRCA1 c.1505_1506del there, but along ten other transcripts the same name belongs to c.4958_4959del, which is pathogenic. In such a case ReRead does not choose. It shows both and asks for the transcript printed on the report.
+
+The letters and exons of 157 genes come with the app. For every other gene they are read from RefSeq, or from Ensembl if RefSeq does not answer.
+
+We tested this with 16,332 changes in those 157 genes that ClinVar has both a name and a place for. From the name alone, ReRead found the same place for 16,314, among them every one of the 8,786 swapped letters. In 17 of the 18 cases that differ, Ensembl puts the name where ReRead does. Another 1,335 lie outside the letters that come with the app and were left out. Repeat it with `npm run data:places`, which takes about nine minutes.
+
 ### Going back to the day of the report
 
 A ClinVar record keeps a list of its own former readings, each with the last day it was in place. Laid end to end they give the reading on any day since the record was made, from a single request. The labs' notes from that day sit in old versions of the record, so ReRead searches for the version that was live then and opens it.
+
+If the date of the report is not known, ReRead compares today with the last day on which ClinVar stood on another side, or with three years ago if it never did. The page then says "Compared with" instead of "Your report".
 
 ### Finding what moved it
 
@@ -115,9 +127,9 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:3000. The examples on the start page are saved copies of readings made on 22 December 2026, labelled as such, and work even when a database is down. Everything else is read live and takes 10 to 30 seconds; the answer itself is there after about two.
+Then open http://localhost:3000. The examples on the start page are saved copies of readings made on 22 December 2026, labelled as such, and work even when a database is down. Everything else is read live and takes 10 to 40 seconds; the answer itself is there after the first few.
 
-`npm run check` runs the types, the linter and 260 tests. `npm run build` and `npm start` serve the finished site.
+`npm run check` runs the types, the linter and 345 tests. `npm run build` and `npm start` serve the finished site.
 
 Two things are optional. Their settings go into `.env.local`, a copy of `.env.example`:
 
@@ -148,7 +160,7 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 
 ReRead was written from scratch for GenomeX. The idea grew out of [VariantPulse](https://github.com/bilal-feroz/VariantPulse), an earlier project by Bilal Feroz and Awaiz Ahmed. No code was copied from it. What carried over is the question it asked, the rule that a reading is only ever compared by ordinary code and never decided by a language model, and four of the example variants.
 
-The facts come from [ClinVar](https://www.ncbi.nlm.nih.gov/clinvar/) and [PubMed](https://pubmed.ncbi.nlm.nih.gov/) (National Library of Medicine), the [ClinGen](https://clinicalgenome.org/) Evidence Repository, [gnomAD](https://gnomad.broadinstitute.org/) 4.1, [Ensembl](https://www.ensembl.org/) and [UniProt](https://www.uniprot.org/). None of them endorses ReRead. The predictions by CADD and SpliceAI are free for non-commercial use only.
+The facts come from [ClinVar](https://www.ncbi.nlm.nih.gov/clinvar/) and [PubMed](https://pubmed.ncbi.nlm.nih.gov/) (National Library of Medicine), the [ClinGen](https://clinicalgenome.org/) Evidence Repository, [RefSeq](https://www.ncbi.nlm.nih.gov/refseq/) [24] (NCBI), [gnomAD](https://gnomad.broadinstitute.org/) 4.1, [Ensembl](https://www.ensembl.org/) and [UniProt](https://www.uniprot.org/). None of them endorses ReRead. The predictions by CADD and SpliceAI are free for non-commercial use only.
 
 The atom coordinates are the table of Arnott, Campbell-Smith and Chandrasekaran in the CRC Handbook of Biochemistry and Molecular Biology, third edition, 1976. The amino acid structures are from [PubChem](https://pubchem.ncbi.nlm.nih.gov/). Colours are developed with the [Khronos PBR Neutral](https://github.com/KhronosGroup/ToneMapping/tree/main/PBR_Neutral) tone mapper. The typeface is [Atkinson Hyperlegible Next](https://www.brailleinstitute.org/freefont/) by the Braille Institute, the icons are from [Lucide](https://lucide.dev/), and the 3D view uses [three.js](https://threejs.org/).
 
@@ -177,3 +189,4 @@ The atom coordinates are the table of Arnott, Campbell-Smith and Chandrasekaran 
 21. Mersch J, Brown N, Pirzadeh-Miller S, et al. [Prevalence of variant reclassification following hereditary cancer genetic testing](https://pubmed.ncbi.nlm.nih.gov/30264118/). JAMA, 2018.
 22. David KL, Best RG, Brenman LM, et al. [Patient re-contact after revision of genomic test results: points to consider (ACMG)](https://pubmed.ncbi.nlm.nih.gov/30578420/). Genetics in Medicine, 2019.
 23. Deignan JL, Chung WK, Kearney HM, et al. [Points to consider in the reevaluation and reanalysis of genomic test results (ACMG)](https://pubmed.ncbi.nlm.nih.gov/31015575/). Genetics in Medicine, 2019.
+24. Goldfarb T, Kodali VK, Pujar S, et al. [NCBI RefSeq: reference sequence standards through 25 years of curation and annotation](https://pubmed.ncbi.nlm.nih.gov/39526381/). Nucleic Acids Research, 2025.

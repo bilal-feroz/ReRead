@@ -24,6 +24,7 @@ const LIMITS = [
 const SOURCES = [
   { name: "ClinVar", url: "https://www.ncbi.nlm.nih.gov/clinvar/" },
   { name: "ClinGen", url: "https://clinicalgenome.org/" },
+  { name: "RefSeq", url: "https://www.ncbi.nlm.nih.gov/refseq/" },
   { name: "gnomAD", url: "https://gnomad.broadinstitute.org/" },
   { name: "Ensembl", url: "https://www.ensembl.org/" },
   { name: "UniProt", url: "https://www.uniprot.org/" },

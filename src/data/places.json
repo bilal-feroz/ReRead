@@ -1,0 +1,87 @@
+{
+ "run": "2026-12-22",
+ "genes": 157,
+ "swaps": {
+  "right": 8786,
+  "of": 8786
+ },
+ "others": {
+  "right": 7528,
+  "of": 7546
+ },
+ "beyond": 1335,
+ "differ": [
+  {
+   "name": "NM_000143.4(FH):c.1237-13_1237-12insCTCTCTCA",
+   "ensembl": "ReRead"
+  },
+  {
+   "name": "NM_000143.4(FH):c.1237-5_1237-4insCTCTCCCTCC",
+   "ensembl": "ReRead"
+  },
+  {
+   "name": "NM_000143.4(FH):c.1237-6_1237-5insACTT",
+   "ensembl": "ReRead"
+  },
+  {
+   "name": "NM_000143.4(FH):c.1237-9_1237-8insCTCTCTCC",
+   "ensembl": "ReRead"
+  },
+  {
+   "name": "NM_000143.4(FH):c.1237-9_1237-8insCTCTCTCG",
+   "ensembl": "ReRead"
+  },
+  {
+   "name": "NM_000143.4(FH):c.1237-9_1237-8insCTCTCTCTCC",
+   "ensembl": "ReRead"
+  },
+  {
+   "name": "NM_000143.4(FH):c.1237-9_1237-8insCTCTCTCTCT",
+   "ensembl": "ReRead"
+  },
+  {
+   "name": "NM_000143.4(FH):c.1237-9_1237-8insCTCTCTCTCTCC",
+   "ensembl": "ReRead"
+  },
+  {
+   "name": "NM_000143.4(FH):c.1237-9_1237-8insCTCTCTCTCTCTCC",
+   "ensembl": "ReRead"
+  },
+  {
+   "name": "NM_001232.4(CASQ2):c.839-2_839-1insCTCTTGAATCCTGTTTCAACA",
+   "ensembl": "ReRead"
+  },
+  {
+   "name": "NM_001276345.2(TNNT2):c.68-12_68-11insTCCG",
+   "ensembl": "ReRead"
+  },
+  {
+   "name": "NM_004333.6(BRAF):c.2128-6_2128-5insTTTTTTTTTC",
+   "ensembl": "ReRead"
+  },
+  {
+   "name": "NM_005159.5(ACTC1):c.809-13_809-12insGTGA",
+   "ensembl": "ReRead"
+  },
+  {
+   "name": "NM_005159.5(ACTC1):c.809-18_809-17insTGTGTA",
+   "ensembl": "ReRead"
+  },
+  {
+   "name": "NM_005159.5(ACTC1):c.809-20_809-19insTGTA",
+   "ensembl": "ReRead"
+  },
+  {
+   "name": "NM_005159.5(ACTC1):c.809-20_809-19insTGTC",
+   "ensembl": "ReRead"
+  },
+  {
+   "name": "NM_024422.6(DSC2):c.2125_2126insA (p.Cys709Ter)",
+   "ensembl": "no answer"
+  },
+  {
+   "name": "NM_172107.4(KCNQ2):c.1302-18_1302-17insTCTGTCTGTCTGTCTT",
+   "ensembl": "ReRead"
+  }
+ ]
+}

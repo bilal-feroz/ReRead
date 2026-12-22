@@ -20,6 +20,7 @@
     "data:residues": "tsx scripts/build-residues.mts",
     "data:archive": "tsx scripts/build-archive.mts",
     "data:validate": "tsx scripts/validate-history.mts",
+    "data:places": "tsx scripts/validate-places.mts",
     "data:sculptures": "tsx scripts/build-sculptures.mts"
   },
   "dependencies": {
