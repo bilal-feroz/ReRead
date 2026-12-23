@@ -79,7 +79,7 @@ export type Panel =
   | { kind: "predictions"; items: Prediction[]; missing: string | null }
   | { kind: "people"; frequency: Frequency }
   | { kind: "nearby"; neighbours: Neighbours; same: Neighbour[] }
-  | { kind: "papers"; items: (Paper & { fresh: boolean; labs: number })[]; /** The reader knew the day of the report. */ dated: boolean }
+  | { kind: "papers"; /** All that are cited; `items` can be fewer. */ total: number; items: (Paper & { fresh: boolean; labs: number })[]; /** The reader knew the day of the report. */ dated: boolean }
   | { kind: "cautions"; items: Caution[] }
   | { kind: "questions"; items: string[] };
 
@@ -841,7 +841,7 @@ function papersCard({ papers, past, history, reviews }: Partial<Facts>, dated: b
         : ` ${number(fresh)} ${fresh === 1 ? "was" : "were"} not in the record on ${when}.`;
   }
   const brief = `${count(papers.total, "study", "studies")}${fresh > 0 ? `, ${number(fresh)} new` : ""}`;
-  return { id: "papers", title, brief, lede, panels: [{ kind: "papers", items, dated }] };
+  return { id: "papers", title, brief, lede, panels: [{ kind: "papers", total: papers.total, items, dated }] };
 }
 
 /* -- What doesn't fit ------------------------------------------------------ */

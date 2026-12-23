@@ -6,14 +6,14 @@ Years ago, a lab may have called a change in your DNA "uncertain". The report ha
 
 **Try it: [reread-chi.vercel.app](https://reread-chi.vercel.app)**. No report at hand? Open one of the real cases on the start page.
 
-![The answer for BRCA1 c.5056C>T. The headline says "This result has changed". Below it, "Uncertain" from a report of March 2022 is struck out, and an arrow leads to "Likely harmful" today. A 3D double helix has one red letter. On the right, a short summary says what changed, why, what the word means and what to do.](docs/reading.jpg)
+![The answer for BRCA1 c.5056C>T. The headline says "This result has changed". Below it, "Uncertain" from a report of March 2022 is struck out, and an arrow leads to "Likely harmful" today. A 3D double helix has one red letter. On the right, a mind map: nine questions branch out from the changed letter, each with its answer and a small picture.](docs/reading.jpg)
 
 Made for [GenomeX: Decoding the Blueprint of Life](https://genomex.devpost.com/). ReRead shows what public records say. It is not a diagnosis and not medical advice.
 
 ## How to use it
 
 1. **Type the change from your report**, for example `BRCA1 c.5056C>T`, and the month of the report if you know it.
-2. **Nine agents check the public records.** Each one answers a single question: What did it say before? Why do labs say so? What does the change do inside a cell?
+2. **Nine agents check the public records.** Each one answers a single question: What did it say before? Why do labs say so? What does the change do inside a cell? You watch their mind map grow, one branch after another.
 3. **See the old answer and today's answer side by side**, with a short summary in plain words. Every line opens to the evidence behind it. At the end there are questions for your clinic and a letter to print.
 
 ![The start page: "DNA test results can go out of date. Check yours", a field for the change and the date of the report, and four real cases to open. Beside it, the double helix with one red letter.](docs/start.jpg)
@@ -44,7 +44,7 @@ It goes the other way too: 2,141 changes that were called harmful then are uncer
 
 **The labs' own notes, marked up.** What a lab struck out of its explanation since your report, and what it added. Below that, the rules an expert panel applied, with their weight.
 
-![The question "Why do labs say so?", opened. A lab's note is marked up like a proof: struck-out passages are gone, underlined ones are new. Below, the rules an expert panel applied.](docs/evidence.jpg)
+![The question "Why do labs say so?", opened from the map. A lab's note is marked up like a proof: struck-out passages are gone, underlined ones are new. Below, the rules an expert panel applied.](docs/evidence.jpg)
 
 **The change itself, atom by atom.** What happens to the protein, and what five computer models expect from it.
 
@@ -86,7 +86,9 @@ From here on it gets technical. The official word for a change is a variant, and
 
 ### Nine agents, one question each
 
-An agent here is a small program with one question to answer and its own sources to ask. They work side by side and hand back facts as soon as they have them. The page is put together from those facts, so a swapped letter, a missing one, a splice site and a change nobody has filed each get a different page. Every small bar beside an agent's name is a real request, as long as the time it took.
+An agent here is a small program with one question to answer and its own sources to ask. They work side by side and hand back facts as soon as they have them. The page is put together from those facts, so a swapped letter, a missing one, a splice site and a change nobody has filed each get a different page. They report on a mind map that builds itself while they read. An agent gets its branch when it sets off, and a light moves to whichever one has news. Every dot on a branch is a real request: hollow while it is out, filled once it is answered, crossed out if no answer came. Point at one to see what was asked and how long it took. The map tells the news one piece at a time so that it can be followed, and it never shows anything before it has happened.
+
+![The mind map half grown. The changed letter of BRCA1 is in the middle, some branches already carry an answer and a small picture, and a white light stands on the agent whose answer is just coming in.](docs/agents.jpg)
 
 | Agent | Job | Asks |
 |---|---|---|

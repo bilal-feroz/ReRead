@@ -58,7 +58,7 @@ export async function resolve(query: Query, call: Call, signal?: AbortSignal): P
   async function find(term: string, what: string, limit = 40): Promise<Summary[]> {
     const ids = await call("ClinVar", what, () => search(term, limit, signal));
     if (ids.length === 0) return [];
-    return call("ClinVar", ids.length === 1 ? "1 record found" : `${ids.length} records found`, () =>
+    return call("ClinVar", ids.length === 1 ? "1 matching record" : `${ids.length} matching records`, () =>
       summaries(ids, signal),
     );
   }

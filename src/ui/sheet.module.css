@@ -41,6 +41,7 @@
 .short {
   min-height: 420px;
   padding: 24px var(--pad) 28px;
+  border-top: 1px solid var(--line);
 }
 
 .short h2 {

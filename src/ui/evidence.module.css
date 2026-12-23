@@ -1,0 +1,100 @@
+.evidence {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1.5px solid var(--ink);
+  scroll-margin-top: 38svh;
+}
+
+.evidence:focus {
+  outline: none;
+}
+
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.head h3 {
+  font-size: 20px;
+  line-height: 28px;
+  letter-spacing: -0.012em;
+}
+
+.role {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-3);
+}
+
+.controls {
+  display: flex;
+  gap: 4px;
+}
+
+.controls button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--ink-2);
+  transition: background-color var(--quick) var(--ease);
+}
+
+.controls button:hover {
+  background: var(--sheet-inset);
+  color: var(--ink);
+}
+
+.body {
+  display: grid;
+  gap: 24px;
+  padding: 8px 0 12px;
+  animation: settle var(--enter) var(--ease);
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.lede {
+  font-size: 16px;
+  line-height: 25px;
+  color: var(--ink-2);
+}
+
+.pending {
+  font-size: 15px;
+  line-height: 24px;
+  color: var(--ink-3);
+}
+
+.again {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  height: 36px;
+  padding: 0 14px 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--sheet-raised);
+  font-size: 15px;
+  transition: border-color var(--quick) var(--ease);
+}
+
+.again:hover {
+  border-color: var(--ink);
+}
+
+@media (max-width: 1120px) {
+  /* The molecule stays at the top of the screen there. */
+  .evidence {
+    scroll-margin-top: calc(clamp(300px, 46svh, 460px) + 16px);
+  }
+}

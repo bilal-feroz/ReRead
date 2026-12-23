@@ -63,8 +63,12 @@ const SECTIONS: readonly { id: string; title: string; body: ReactNode }[] = [
         <p>
           An agent here is a small program with one question to answer and its own sources to ask. They work side by side
           and hand back facts as soon as they have them. The page is put together from those facts on your side, so it looks
-          different for a splice site, a missing letter or a change nobody has filed. Every small bar beside an agent&apos;s
-          name is a real request, as long as the time it took.
+          different for a splice site, a missing letter or a change nobody has filed.
+        </p>
+        <p>
+          Their mind map grows as they read, and a light moves to whichever agent has news. Every dot on a branch is a real
+          request: hollow while it is out, filled once it is answered, crossed out if no answer came. When several answers
+          come in at once, the map tells them one after another, so that they can be followed.
         </p>
         <table className={styles.table}>
           <thead>

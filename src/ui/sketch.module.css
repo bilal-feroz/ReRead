@@ -1,0 +1,139 @@
+/* Drawn from left to right, the way a hand would. */
+.sketch {
+  display: block;
+  overflow: visible;
+  animation: draw 640ms var(--ease) backwards;
+}
+
+@keyframes draw {
+  from {
+    clip-path: inset(-2px 100% -2px -2px);
+  }
+
+  to {
+    clip-path: inset(-2px -2px -2px -2px);
+  }
+}
+
+.letter {
+  font-family: var(--mono);
+  font-size: 13px;
+  fill: var(--ink-3);
+}
+
+.letter[data-new] {
+  font-weight: 700;
+  fill: #fff;
+}
+
+.word {
+  font-size: 12px;
+  fill: var(--ink-3);
+}
+
+.plate {
+  font-size: 12px;
+  font-weight: 500;
+  fill: #fff;
+}
+
+.ink {
+  fill: var(--ink);
+}
+
+.grey {
+  fill: #b9bcbb;
+}
+
+.hair {
+  stroke: #9a9e9f;
+  stroke-width: 1;
+}
+
+.stroke {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.block {
+  fill: var(--sheet);
+  stroke: var(--ink-2);
+  stroke-width: 1.25;
+}
+
+.wrong {
+  fill: var(--ink-2);
+  stroke: var(--ink-2);
+  stroke-width: 1.25;
+}
+
+.gone {
+  fill: none;
+  stroke: #9a9e9f;
+  stroke-width: 1;
+  stroke-dasharray: 1.5 2.5;
+}
+
+.none {
+  fill: var(--sheet);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.harm {
+  fill: var(--harm);
+}
+
+.harmless {
+  fill: var(--harmless);
+}
+
+.dispute {
+  fill: var(--dispute);
+}
+
+.hollow {
+  fill: var(--uncertain);
+  stroke: #6b6f72;
+}
+
+.hollow[data-faint] {
+  fill: none;
+  stroke-dasharray: 1.5 1.5;
+}
+
+.page {
+  fill: var(--sheet-raised);
+  stroke: var(--ink-2);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+}
+
+/* The light edge keeps sheets apart that lie on top of each other. */
+.fresh {
+  fill: var(--ink);
+  stroke: var(--sheet);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+}
+
+.lines {
+  fill: none;
+  stroke: var(--sheet);
+  stroke-linecap: round;
+}
+
+.ring {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.sign {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--ink);
+}

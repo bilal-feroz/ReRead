@@ -1,6 +1,6 @@
 "use client";
 
-/** The proof sheet beside the molecule: the answer in short, then the agents that found it. */
+/** The proof sheet beside the molecule: the agents as they read, and the answer they come to. */
 
 import { useCallback, useState } from "react";
 import { ArrowRight, Check, Download, Link2, Printer, RotateCcw } from "lucide-react";
@@ -12,7 +12,7 @@ import { plainReading } from "@/genome/reading";
 import { count } from "@/genome/say";
 import { recordUrl } from "@/sources/links";
 
-import { Agents } from "./Agents";
+import { AgentMap } from "./AgentMap";
 import type { Reading } from "./fold";
 import { Letter } from "./Letter";
 import { Chip } from "./marks";
@@ -26,9 +26,11 @@ export interface SheetProps {
   /** The day of the report, or null if it is not known. */
   day: string | null;
   today: string;
-  /** Agents whose findings are open. */
-  opened: readonly AgentId[];
-  onToggle: (id: AgentId) => void;
+  /** What was asked. */
+  asked: string;
+  /** The agent whose evidence is open. */
+  open: AgentId | null;
+  onOpen: (id: AgentId | null) => void;
   /** Asks again, the same way. */
   onAgain: () => void;
   /** Asks the databases now instead of showing the saved copy. */
@@ -37,7 +39,7 @@ export interface SheetProps {
   onBack: (() => void) | null;
 }
 
-export function Sheet({ reading, composition, origin, day, today, opened, onToggle, onAgain, onLive, onPick, onBack }: SheetProps) {
+export function Sheet({ reading, composition, origin, day, today, asked, open, onOpen, onAgain, onLive, onPick, onBack }: SheetProps) {
   const { agents, choices, stop, status, facts } = reading;
   const [printing, setPrinting] = useState(false);
   const print = useCallback(() => setPrinting(true), []);
@@ -58,21 +60,23 @@ export function Sheet({ reading, composition, origin, day, today, opened, onTogg
       )}
       {choices && <Choices {...choices} onPick={onPick} />}
       {stop && <Stopped reading={reading} onAgain={onAgain} onPick={onPick} />}
-      {!choices && !stop && <InShort story={composition.story} onPrint={print} />}
       {agents.length > 0 && (
-        <Agents
+        <AgentMap
           reading={reading}
           cards={composition.cards}
+          asked={asked}
+          band={verdict?.after.band ?? "none"}
           origin={stop ? null : origin}
           today={today}
-          opened={opened}
-          onToggle={onToggle}
+          open={open}
+          onOpen={onOpen}
           onAgain={onAgain}
           onLive={onLive}
           onPick={onPick}
           onPrint={print}
         />
       )}
+      {!choices && !stop && <InShort story={composition.story} onPrint={print} />}
       {status === "done" && <Ending reading={reading} />}
       {printing && verdict && <Letter lines={letterFor(facts, verdict, questions, day, today)} onDone={printed} />}
     </aside>

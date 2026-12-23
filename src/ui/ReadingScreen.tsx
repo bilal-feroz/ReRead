@@ -89,12 +89,9 @@ export function ReadingScreen({ asked, today, onRead, onAsk, onBack }: ReadingSc
   const band = facts.history ? bandOn(facts, shown ?? today) : "none";
   const bands = useMemo(() => [band], [band]);
 
-  /* The findings opened last steer the molecule. */
-  const [opening, setOpening] = useState<{ for: Asked; ids: readonly AgentId[] }>({ for: asked, ids: NONE });
-  const opened = opening.for === asked ? opening.ids : NONE;
-  const active = opened.at(-1) ?? null;
-  const toggle = (id: AgentId) =>
-    setOpening({ for: asked, ids: opened.includes(id) ? opened.filter((other) => other !== id) : [...opened, id] });
+  /* The agent whose evidence is open steers the molecule. */
+  const [opening, setOpening] = useState<{ for: Asked; id: AgentId | null }>({ for: asked, id: null });
+  const active = opening.for === asked ? opening.id : null;
   const nearby = active === "neighbours";
   const around = useMemo(() => (nearby ? bandsByLetter(facts.neighbours) : null), [nearby, facts.neighbours]);
   const pairs = useMemo(() => (stretch ? paint(stretch.letters, bands, around) : []), [stretch, bands, around]);
@@ -209,8 +206,9 @@ export function ReadingScreen({ asked, today, onRead, onAsk, onBack }: ReadingSc
         origin={origin}
         day={guessed ? null : day}
         today={today}
-        opened={opened}
-        onToggle={toggle}
+        asked={asked.text}
+        open={active}
+        onOpen={(id) => setOpening({ for: asked, id })}
         onAgain={again}
         onLive={() => onRead({ text: asked.text, since: asked.since, live: true })}
         onPick={(words) => onRead({ text: words, since: asked.since })}

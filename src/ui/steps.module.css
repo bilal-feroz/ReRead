@@ -50,15 +50,30 @@
   color: var(--ink-3);
 }
 
-.lanes {
-  display: grid;
-  gap: 4px;
+.map {
+  display: block;
+  max-width: 100%;
+  overflow: visible;
 }
 
-.lanes i {
-  height: 5px;
-  border-radius: 1px;
-  background: var(--ink-2);
+.map path,
+.map circle {
+  fill: var(--ink);
+}
+
+.map g circle {
+  fill: var(--ink-2);
+}
+
+.map rect {
+  fill: var(--harm);
+}
+
+.map text {
+  font-family: var(--mono);
+  font-size: 26px;
+  font-weight: 700;
+  fill: #fff;
 }
 
 @media (max-width: 1360px) {
@@ -82,6 +97,6 @@
 
   .figure {
     max-width: 420px;
-    height: 88px;
+    height: 112px;
   }
 }
