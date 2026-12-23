@@ -297,7 +297,7 @@ export function tellStory(facts: Partial<Facts>, verdict: Verdict, rows: readonl
   return {
     headline: HEADLINE[kind],
     changed: parts.join(" "),
-    why: kind === "unfiled" ? null : reasonInShort(facts, rows, after.band),
+    why: kind === "unfiled" ? null : reasonInShort(facts, rows, after.band, day),
     means: whatItMeans(kind === "unfiled" ? "" : after.text),
     next: NEXT[kind],
   };
@@ -333,7 +333,7 @@ const WEIGHT: readonly Rule["weight"][] = ["stand-alone", "very strong", "strong
 const HEARSAY = new Set(["PP3", "BP4", "PP5", "BP6"]);
 
 /** The strongest thing an expert panel wrote down, or else what the labs did. */
-function reasonInShort({ reviews, past }: Partial<Facts>, rows: readonly LabRow[], band: Band): string | null {
+function reasonInShort({ reviews, past }: Partial<Facts>, rows: readonly LabRow[], band: Band, day: string): string | null {
   const side = band === "pathogenic" ? "harm" : band === "benign" ? "harmless" : null;
   const met = (reviews ?? [])
     .flatMap((review) => review.met.map(readRule))
@@ -347,7 +347,8 @@ function reasonInShort({ reviews, past }: Partial<Facts>, rows: readonly LabRow[
     joined > 0 ? `${count(joined, "more lab")} ${joined === 1 ? "has" : "have"} given ${joined === 1 ? "its" : "their"} answer` : "",
     moved > 0 ? `${number(moved)} ${joined > 0 ? "" : moved === 1 ? "lab " : "labs "}${moved === 1 ? "has changed its mind" : "have changed their minds"}` : "",
   ].filter(Boolean);
-  return steps.length > 0 ? `Since then, ${list(steps)}.` : null;
+  // Named in full: "since then" could be taken for the day the answer was first given.
+  return steps.length > 0 ? `Since ${inMonth(day)}, ${list(steps)}.` : null;
 }
 
 /* -- Where it is ----------------------------------------------------------- */

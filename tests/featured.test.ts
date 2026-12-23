@@ -10,7 +10,7 @@ import loci from "@/data/featured-loci.json";
 import { FEATURED } from "@/data/featured";
 import { parseQuery } from "@/genome/query";
 import { plainReading } from "@/genome/reading";
-import { endOfMonth } from "@/genome/say";
+import { endOfMonth, inMonth } from "@/genome/say";
 import { begin, fold } from "@/ui/fold";
 import { previewLocus } from "@/ui/preview";
 
@@ -60,5 +60,7 @@ describe.each(FEATURED)("$label", (item) => {
     for (const sentence of [...sentences, ...Object.values(story!).filter((line) => line !== null), ...letterFor(reading.facts, verdict, questions, day, saved)]) {
       expect(sentence).not.toMatch(/undefined|null|NaN|\[object|\s{2,}|\.\.(?!\.)|^\s*$/);
     }
+    // What labs did is counted from the day of the report, and the sentence has to say so.
+    if (/ labs? (has|have) /.test(story!.why ?? "")) expect(story!.why).toContain(`Since ${inMonth(day)}, `);
   });
 });

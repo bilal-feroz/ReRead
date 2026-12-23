@@ -69,10 +69,12 @@ export function Timeline({ periods, start, today, day, guessed, playing, marker,
   const at = share(day);
   const years = yearsBetween(start, today);
   const room = width / Math.max(1, years.length);
+  // The flag above the marker is about 150 wide, and Replay has to clear it.
+  const late = width > 0 && (1 - at / 100) * width < 160;
   const every = room > 44 ? 1 : room > 24 ? 2 : 4;
 
   return (
-    <section className={styles.timeline} data-late={at > 72 || undefined} aria-label="Readings over time">
+    <section className={styles.timeline} data-late={late || undefined} aria-label="Readings over time">
       <div className={styles.head}>
         <button type="button" className={styles.replay} onClick={onReplay} disabled={playing}>
           <Play size={14} strokeWidth={1.75} aria-hidden />
