@@ -64,11 +64,11 @@ export function Agents({ reading, cards, origin, today, opened, onToggle, onAgai
       {origin && (
         <p className={styles.origin}>
           {saved
-            ? `A saved reading from ${onDay(origin.on)}, played back. `
-            : `Read live at ${origin.at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}. `}
+            ? `Saved on ${onDay(origin.on)} and played back. `
+            : `Checked live at ${origin.at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}. `}
           {!running && (
             <button type="button" onClick={saved ? onLive : onAgain}>
-              {saved ? "Read it live" : "Read again"}
+              {saved ? "Check it live" : "Check again"}
             </button>
           )}
         </p>

@@ -7,6 +7,7 @@ import { useMemo, useRef, useState } from "react";
 import type { PastedDna } from "@/genome/dna";
 import { positionIn } from "@/genome/align";
 import { exonsOf } from "@/genome/compare";
+import { knownFor } from "@/data/genes-in-words";
 import type { Band } from "@/genome/reading";
 import { count, list, number } from "@/genome/say";
 
@@ -137,7 +138,8 @@ function titleFor(state: "looking" | "failed" | Comparison): string {
   if (state === "failed") return "The genes could not be loaded";
   const genes = [...new Set(state.matches.map((match) => match.gene.gene))];
   if (genes.length === 0) return "No match";
-  return genes.length > 3 ? `${genes.slice(0, 2).join(", ")} and ${genes.length - 2} more` : list(genes);
+  const named = genes.length > 3 ? `${genes.slice(0, 2).join(", ")} and ${genes.length - 2} more` : list(genes);
+  return `This is ${named}, with ${state.found.length === 0 ? "no differences" : count(state.found.length, "difference")}`;
 }
 
 function placeInWords({ matches, placed }: Comparison, total: number): string {
@@ -145,11 +147,15 @@ function placeInWords({ matches, placed }: Comparison, total: number): string {
   const { gene } = matches[0]!;
   const own = matches.filter((match) => match.gene === gene);
   const exons = exonsOf(own);
-  const where = !exons ? "between exons" : exons.first === exons.last ? `exon ${exons.first}` : `exons ${exons.first} to ${exons.last}`;
+  const where = !exons ? "" : exons.first === exons.last ? `exon ${exons.first}` : `exons ${exons.first} to ${exons.last}`;
   const spliced = own.some((match) => match.kind === "message" && match.runs.length > 1);
   const rest = total - placed;
+  const linked = knownFor(gene.gene);
   return [
-    `${where.charAt(0).toUpperCase()}${where.slice(1)} of ${gene.exons.length}${spliced ? ", joined together as in cDNA" : ""}.`,
+    linked ? `${gene.gene} is linked to ${linked}.` : "",
+    exons
+      ? `Your letters cover ${where} of ${gene.exons.length}${spliced ? ", joined together as in cDNA" : ""}.`
+      : "Your letters lie between its exons.",
     rest > 0 ? `${number(rest)} ${rest === 1 ? "letter does" : "letters do"} not fit anywhere.` : "",
   ]
     .filter(Boolean)

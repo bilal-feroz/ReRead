@@ -13,7 +13,7 @@ import { Header } from "@/ui/Header";
 import styles from "./methods.module.css";
 
 export const metadata: Metadata = {
-  title: "How it works",
+  title: "Methods",
   description: "Where ReRead gets its facts, how it rebuilds the past, how that was tested, and what it cannot tell.",
 };
 
@@ -63,8 +63,8 @@ const SECTIONS: readonly { id: string; title: string; body: ReactNode }[] = [
         <p>
           An agent here is a small program with one question to answer and its own sources to ask. They work side by side
           and hand back facts as soon as they have them. The page is put together from those facts on your side, so it looks
-          different for a splice site, a missing letter or a change nobody has filed. Every bar in the agents&apos; panel is
-          a real request, as long as the time it took.
+          different for a splice site, a missing letter or a change nobody has filed. Every small bar beside an agent&apos;s
+          name is a real request, as long as the time it took.
         </p>
         <table className={styles.table}>
           <thead>
@@ -148,7 +148,7 @@ const SECTIONS: readonly { id: string; title: string; body: ReactNode }[] = [
     body: (
       <>
         <p>
-          Labs file their reading with a note that explains it. ReRead pairs each lab&apos;s filing from then with its
+          Each lab files its answer, called a reading here, with a note that explains it. ReRead pairs each lab&apos;s filing from then with its
           filing now and marks up the two notes the way a proofreader would: what was struck out, what was written in. It
           also lists the evidence codes of the ACMG and AMP guidelines
           <Cite works={["acmg"]} /> that a note names, and which of them are new. Where a ClinGen expert panel has reviewed
@@ -265,7 +265,7 @@ const SECTIONS: readonly { id: string; title: string; body: ReactNode }[] = [
           Nothing in the helix is drawn by eye. Each atom sits where the fibre-diffraction model of B-DNA puts it
           <Cite works={["helix"]} />: 36 degrees and 3.38 ångström from one base pair to the next. The backbone and the
           bases are smooth surfaces computed from those atoms, and the letters are the real ones around the variant. Press
-          Atoms to see the atoms themselves.
+          Show atoms to see the atoms themselves.
         </p>
         <p>
           It is still a model at rest. Real DNA bends, moves and is wrapped around proteins, and one changed letter hardly

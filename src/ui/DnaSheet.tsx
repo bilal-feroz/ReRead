@@ -128,8 +128,8 @@ function Differences({
                       </span>
                     </span>
                   </button>
-                  <button type="button" className={styles.read} onClick={() => onRead(item)} aria-label={`Read ${item.name}`}>
-                    Read
+                  <button type="button" className={styles.read} onClick={() => onRead(item)} aria-label={`Check ${item.name}`}>
+                    Check
                     <ArrowRight size={16} strokeWidth={1.5} aria-hidden />
                   </button>
                 </li>

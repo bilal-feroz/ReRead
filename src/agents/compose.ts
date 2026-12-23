@@ -574,7 +574,7 @@ function effectCard({ subject, locus, effect }: Partial<Facts>): Card | null {
     panels.push({ kind: "frame", frame });
     if (protein) panels.push({ kind: "protein", map: protein, residue: frame.residue, until: frame.residue + frame.untilStop });
   } else if (atSplice && junction && locus) {
-    brief = "It breaks a cutting mark in the gene";
+    brief = "It breaks a splice site, a cutting mark in the gene";
     lede =
       `Before a cell reads ${gene}, it cuts out the stretches between exons. The two letters ${junction.side === "start" ? "just before" : "just after"} an exon mark where to cut, ` +
       `and they are almost always ${junction.side === "start" ? "AG" : "GT"}. This change breaks that mark at exon ${junction.exon}.`;

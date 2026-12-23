@@ -2,7 +2,7 @@
   "name": "reread",
   "version": "1.0.0",
   "private": true,
-  "description": "Look up a genetic variant, or paste DNA, and see how its reading has changed since your report was written.",
+  "description": "DNA test results can go out of date. See what labs said about a change then, what they say today, and why it changed.",
   "author": "Bilal Feroz",
   "engines": {
     "node": ">=22.12"

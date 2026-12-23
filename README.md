@@ -1,59 +1,92 @@
 # ReRead
 
-Your DNA stays the same. What it means can change.
+**DNA test results can go out of date. ReRead checks yours.**
 
-Enter a variant from an old genetic report, or paste a stretch of DNA. ReRead finds what science said about it on the day of the report, what it says today and which evidence moved it. The changed letter is shown in a 3D model of the DNA around it.
+Years ago, a lab may have called a change in your DNA "uncertain". The report has stayed the same ever since. The science has not. Type in the change, and ReRead shows what labs said then, what they say today, and why it changed.
 
-**Try it: [reread-chi.vercel.app](https://reread-chi.vercel.app)**
+**Try it: [reread-chi.vercel.app](https://reread-chi.vercel.app)**. No report at hand? Open one of the real cases on the start page.
 
-![The reading of BRCA1 c.5056C>T. On the left, "Uncertain significance" is struck out and "Likely pathogenic" written in, above a white double helix with one base pair in copper. On the right, nine agents and what each of them found.](docs/reading.jpg)
+![The answer for BRCA1 c.5056C>T. The headline says "This result has changed". Below it, "Uncertain" from a report of March 2022 is struck out, and an arrow leads to "Likely harmful" today. A 3D double helix has one red letter. On the right, a short summary says what changed, why, what the word means and what to do.](docs/reading.jpg)
 
-Made for [GenomeX: Decoding the Blueprint of Life](https://genomex.devpost.com/). ReRead reports what public records say. It is not a diagnosis and not medical advice.
+Made for [GenomeX: Decoding the Blueprint of Life](https://genomex.devpost.com/). ReRead shows what public records say. It is not a diagnosis and not medical advice.
 
-## The problem
+## How to use it
 
-A genetic test finds a change in your DNA, and a lab decides what it means: harmful, harmless or uncertain. That reading goes into a report. Then the evidence moves on, because more people are sequenced, more experiments are done and more families are studied. The public record is updated. The report in the drawer is not.
+1. **Type the change from your report**, for example `BRCA1 c.5056C>T`, and the month of the report if you know it.
+2. **Nine agents check the public records.** Each one answers a single question: What did it say before? Why do labs say so? What does the change do inside a cell?
+3. **See the old answer and today's answer side by side**, with a short summary in plain words. Every line opens to the evidence behind it. At the end there are questions for your clinic and a letter to print.
 
-To see how often this happens, ReRead lines up every variant in two complete releases of ClinVar, the public archive where labs file their readings. In January 2023, 665,327 variants were uncertain. This is what had become of them by December 2026:
+![The start page: "DNA test results can go out of date. Check yours", a field for the change and the date of the report, and four real cases to open. Beside it, the double helix with one red letter.](docs/start.jpg)
 
-| December 2026 | Variants | Share |
+## Why it matters
+
+A genetic test finds a change in your DNA, and a lab decides whether it is harmful, harmless or uncertain. Later more people are tested and more experiments are done, and labs change their minds. The public record is updated. The report in the drawer is not.
+
+We compared two complete copies of ClinVar, the public record where labs file their answers. Of the 665,327 changes that were uncertain in January 2023, **about 1 in 7 is called something else today**:
+
+| December 2026 | Changes | Share |
 |---|---:|---:|
 | Still uncertain | 565,992 | 85.1% |
 | Labs disagree | 67,691 | 10.2% |
-| Benign or likely benign | 17,472 | 2.6% |
-| Pathogenic or likely pathogenic | 5,518 | 0.8% |
-| Gone, or another kind of reading | 8,654 | 1.3% |
+| Harmless or likely harmless | 17,472 | 2.6% |
+| Harmful or likely harmful | 5,518 | 0.8% |
+| Gone, or another kind of answer | 8,654 | 1.3% |
 
-About 1 in 7 has moved. It goes the other way too: 2,141 variants that were pathogenic then are uncertain now. Counted per patient the share is larger, because some variants are found in many people. One laboratory later reclassified 24.9% of the uncertain results it had reported [21]. There is no common rule for who has to look again, or who tells the patient [22, 23].
+It goes the other way too: 2,141 changes that were called harmful then are uncertain now. Counted per patient the share is larger, because some changes are found in many people. One laboratory later reclassified 24.9% of the uncertain results it had reported [21]. And there is no common rule for who has to look again, or who tells the patient [22, 23].
 
-## What it does
+![A field of 1,000 marks, each standing for 665 changes that were uncertain in January 2023. About 1 in 7 has changed: most of those are now disputed between labs, some are harmless and a few are harmful.](docs/numbers.jpg)
 
-**Look it up.** Type what the report says, and the month it was written if you know it.
+## What you will find
 
-| You can enter | For example |
+**Colour means one thing.** White is uncertain, red is harmful, blue is harmless, and half black means that labs disagree. The letter in the 3D model, the timeline and the lists all use the same four. Drag the marker along the timeline, and the letter takes the colour it had on that day.
+
+**Plain words first, official words beside them.** "Likely harmful" is what ClinVar calls "Likely pathogenic". ReRead shows both, so nothing gets lost on the way to the clinic.
+
+**The labs' own notes, marked up.** What a lab struck out of its explanation since your report, and what it added. Below that, the rules an expert panel applied, with their weight.
+
+![The question "Why do labs say so?", opened. A lab's note is marked up like a proof: struck-out passages are gone, underlined ones are new. Below, the rules an expert panel applied.](docs/evidence.jpg)
+
+**The change itself, atom by atom.** What happens to the protein, and what five computer models expect from it.
+
+![The helix with its atoms coloured by element, beside the swap from histidine to tyrosine and five computer predictions.](docs/protein.jpg)
+
+**Raw DNA works too.** Paste 20 to 24,000 letters from any of 157 genes often tested for inherited disease. They are compared inside your browser and never sent anywhere.
+
+![311 letters of DNA, recognised as BRCA1 with 2 differences: one harmless, one likely harmful.](docs/dna.jpg)
+
+You can also enter:
+
+| | For example |
 |---|---|
 | A gene and a change | `BRCA1 c.5056C>T`, `HBB E7V`, `CFTR F508del` |
 | An rs number | `rs334` |
 | A ClinVar number | `VCV000531444` |
 | A place in the genome (GRCh38) | `17-43067626-G-A`, `m.3243A>G` |
 | A gene | `PALB2` |
-| Raw DNA, 20 to 24,000 letters | from any of 157 genes often tested for inherited disease |
 
-![The start page: a field for the variant or DNA, the date of the report, and six real variants to open. Beside it, the double helix with one base pair in copper.](docs/start.jpg)
+## Is it right?
 
-**Watch nine agents read.** Each one asks public databases one question and hands back facts as soon as it has them. The page is put together from those facts, so a swapped letter, a missing one, a splice site and a change nobody has filed each get a different page.
+We tested the two things that matter most.
 
-**See the letter in its place.** The real sequence around the change stands on screen as a double helix. Colour appears only where there is a reading: copper for harmful, cobalt for harmless, white for uncertain, half black where labs disagree. Drag the marker along the timeline and the colour follows the record.
+**Does it get the past right?** ClinVar keeps its monthly releases, so this can be checked. We drew 400 changes at random from the release of January 2023, half of them changes whose answer has moved since. ReRead rebuilt the answer of 5 January 2023 for each from today's record alone, and we compared it with the old file.
 
-**Take it back to the clinic.** ReRead ends with questions that fit what it found, and a letter you can print and send.
+| | Agree with the old file |
+|---|---|
+| Moved since then | 200 of 200 |
+| Did not move | 197 of 197 |
+| Withdrawn since, could not be checked | 3 |
 
-![The labs' own notes, marked up like a proof: struck-out passages are gone, underlined ones are new. Below, the rules an expert panel applied, with their weight.](docs/evidence.jpg)
+With no miss in 397, the true error rate in such a half-and-half mix is below 0.8%, with 95% confidence. Repeat it with `npm run data:validate`, which takes about a minute and a half.
 
-## How it works
+**Does it find the right letter?** For 16,332 changes in 157 genes, ReRead worked out the place in the genome from the name alone. It found the place ClinVar has on file for 16,314 of them, including every one of the 8,786 swapped letters. In 17 of the 18 cases that differ, Ensembl puts the name where ReRead does. Another 1,335 lie outside the letters that come with the app and were left out. Repeat it with `npm run data:places`, which takes about nine minutes.
 
-### Nine agents, one job each
+## How it works inside
 
-An agent here is a small program with one question to answer and its own sources to ask. They work side by side. Every bar in their panel is a real request, as long as the time it took.
+From here on it gets technical. The official word for a change is a variant, and a reading is the answer a lab files for it.
+
+### Nine agents, one question each
+
+An agent here is a small program with one question to answer and its own sources to ask. They work side by side and hand back facts as soon as they have them. The page is put together from those facts, so a swapped letter, a missing one, a splice site and a change nobody has filed each get a different page. Every small bar beside an agent's name is a real request, as long as the time it took.
 
 | Agent | Job | Asks |
 |---|---|---|
@@ -75,13 +108,11 @@ One name can also mean several changes. ReRead first reads it along the gene's m
 
 The letters and exons of 157 genes come with the app. For every other gene they are read from RefSeq, or from Ensembl if RefSeq does not answer.
 
-We tested this with 16,332 changes in those 157 genes that ClinVar has both a name and a place for. From the name alone, ReRead found the same place for 16,314, among them every one of the 8,786 swapped letters. In 17 of the 18 cases that differ, Ensembl puts the name where ReRead does. Another 1,335 lie outside the letters that come with the app and were left out. Repeat it with `npm run data:places`, which takes about nine minutes.
-
 ### Going back to the day of the report
 
 A ClinVar record keeps a list of its own former readings, each with the last day it was in place. Laid end to end they give the reading on any day since the record was made, from a single request. The labs' notes from that day sit in old versions of the record, so ReRead searches for the version that was live then and opens it.
 
-If the date of the report is not known, ReRead compares today with the last day on which ClinVar stood on another side, or with three years ago if it never did. The page then says "Compared with" instead of "Your report".
+If the date of the report is not known, ReRead compares today with the last day on which ClinVar stood on another side, or with three years ago if it never did. The timeline then says "Compared with" instead of "Your report".
 
 ### Finding what moved it
 
@@ -91,25 +122,9 @@ ReRead pairs each lab's filing from then with its filing now and marks up the tw
 
 Pasted letters are compared with the reference genome on your own machine: short exact matches vote for a place, and a Smith-Waterman alignment [17] settles every letter. Only the names of the differences are looked up.
 
-![311 letters of DNA compared with BRCA1. Two letters differ: one benign, one likely pathogenic.](docs/dna.jpg)
-
 ### The molecule
 
 Each atom sits where the fibre-diffraction model of B-DNA puts it [20], 36 degrees and 3.38 ångström from one base pair to the next. The surfaces are computed from those atoms once and shipped as meshes: about 70,000 triangles for each base pair in focus. Every frame draws 5.6 million, at a steady 144 frames per second on a laptop with an RTX 3050. When the view comes to rest, 144 exposures from slightly different points on the lens are averaged into one picture with true depth of field and soft shadows, and then drawing stops. Slower machines give up detail step by step, and it still runs without a graphics card.
-
-![The same helix with its atoms coloured by element, beside the amino acid swap from histidine to tyrosine and five computer predictions.](docs/protein.jpg)
-
-## Does it get the past right?
-
-This can be tested, because ClinVar keeps its monthly releases. We drew 400 variants at random from the release of January 2023, half of them variants whose reading has moved since. ReRead rebuilt the reading of 5 January 2023 for each from today's record alone and compared it with the old file.
-
-| | Agree with the old file |
-|---|---|
-| Moved since then | 200 of 200 |
-| Did not move | 197 of 197 |
-| Withdrawn since, could not be checked | 3 |
-
-With no miss in 397, the true error rate in such a half-and-half mix is below 0.8%, with 95% confidence. Repeat it with `npm run data:validate`, which takes about a minute and a half.
 
 ## What it cannot tell
 
