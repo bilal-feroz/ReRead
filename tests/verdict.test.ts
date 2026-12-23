@@ -157,6 +157,18 @@ describe("the count of labs", () => {
     const labs = card.panels.find((panel) => panel.kind === "labs")!;
     expect(labs.kind === "labs" && labs.rows.map((row) => `${row.lab} ${row.move}`)).toEqual(["Lab A moved", "Lab B moved", "Lab E joined", "Lab D left", "Lab C stayed"]);
   });
+
+  it("names the day the old filings are from when they are not from the day of the report", () => {
+    const facts = record("2018-03-26", "Pathogenic", []);
+    const snapshot = { version: 4, updated: "2019-08-14", description: "Pathogenic", band: "pathogenic", reviewStatus: "", stars: 1, evaluated: null, pmids: [] } as const;
+    const [a, b] = [filing("a", "Lab A", "Pathogenic"), filing("b", "Lab B", "Pathogenic")];
+    facts.history!.now = { ...snapshot, version: 9, submissions: [a, b], pmids: [] };
+    facts.past = { day: "2018-12-31", chosen: "asked", snapshot: { ...snapshot, submissions: [a], pmids: [] }, approximate: true, read: [] };
+    const { cards, story } = compose(facts, "2018-12-31", "2026-12-22");
+    expect(cards.reasons!.lede).toBe("On 14 August 2019 the record held 1 filing from labs. Today it holds 2: 1 joined.");
+    expect(cards.reasons!.panels.find((panel) => panel.kind === "labs")).toMatchObject({ day: "2019-08-14" });
+    expect(story!.why).toBe("Since August 2019, 1 more lab has given its answer.");
+  });
 });
 
 describe("the date of the report", () => {

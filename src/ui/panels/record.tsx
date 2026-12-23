@@ -70,7 +70,7 @@ export function Labs({ panel }: { panel: Of<"labs"> }) {
   const now = rows.flatMap((row) => row.after ?? []);
   return (
     <figure className={styles.panel}>
-      {before && <Filings title={`On ${onDay(day < before.updated ? before.updated : day)}`} items={then} />}
+      {before && <Filings title={`On ${onDay(day)}`} items={then} />}
       <Filings title="Today" items={now} />
       <table className={styles.table}>
         <thead>

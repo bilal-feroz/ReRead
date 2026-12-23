@@ -89,3 +89,25 @@ describe("names of labs", () => {
     ["Ambry Genetics", "Ambry Genetics"],
   ])("%s", (full, short) => expect(shortLab(full)).toBe(short));
 });
+
+describe("the day a version came out", () => {
+  const version = (stamp: string, newest: string | null) =>
+    parseRecord(
+      `<ClinVarResult-Set><VariationArchive VariationID="3690" VariationName="a variant" Version="4" DateLastUpdated="${stamp}" DateCreated="2016-05-21"${newest ? ` MostRecentSubmission="${newest}"` : ""}><ClassifiedRecord/></VariationArchive></ClinVarResult-Set>`,
+    )!.updated;
+
+  it("is the day of its newest filing when ClinVar has dated the version anew", () => {
+    // Version 4 of VCV000003690, LDLR c.681C>G.
+    expect(version("2022-03-17", "2019-08-14")).toBe("2019-08-14");
+    expect(version("2021-07-22", "2020-06-22")).toBe("2020-06-22");
+  });
+
+  it("is ClinVar's own date for every version since", () => {
+    expect(version("2022-04-12", "2022-03-12")).toBe("2022-04-12");
+    expect(record.updated).toBe("2026-12-07");
+  });
+
+  it("is ClinVar's own date when nothing else is known", () => {
+    expect(version("2022-03-17", null)).toBe("2022-03-17");
+  });
+});

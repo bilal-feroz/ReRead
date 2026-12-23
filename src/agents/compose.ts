@@ -68,7 +68,7 @@ export type Panel =
   | { kind: "extent"; extent: Extent; model: GeneModel }
   /** With the day of the report, if the reader knew it. */
   | { kind: "periods"; periods: Period[]; day: string | null }
-  | { kind: "labs"; rows: LabRow[]; before: Snapshot | null; after: Snapshot; day: string }
+  | { kind: "labs"; rows: LabRow[]; before: Snapshot | null; after: Snapshot; /** The day `before` is from. */ day: string }
   | { kind: "redline"; explanation: Explanation }
   | { kind: "quotes"; items: Edit["reasons"]; model: string }
   | { kind: "rules"; review: PanelReview; rules: Rule[] }
@@ -348,7 +348,8 @@ function reasonInShort({ reviews, past }: Partial<Facts>, rows: readonly LabRow[
     moved > 0 ? `${number(moved)} ${joined > 0 ? "" : moved === 1 ? "lab " : "labs "}${moved === 1 ? "has changed its mind" : "have changed their minds"}` : "",
   ].filter(Boolean);
   // Named in full: "since then" could be taken for the day the answer was first given.
-  return steps.length > 0 ? `Since ${inMonth(day)}, ${list(steps)}.` : null;
+  const from = past.approximate ? past.snapshot.updated : day;
+  return steps.length > 0 ? `Since ${inMonth(from)}, ${list(steps)}.` : null;
 }
 
 /* -- Where it is ----------------------------------------------------------- */
@@ -449,6 +450,8 @@ function reasonsCard(facts: Partial<Facts>, rows: LabRow[], day: string, edit: E
   const moved = rows.filter((row) => row.move === "moved");
   const left = rows.filter((row) => row.move === "left");
   const parts: string[] = [];
+  /** The day the old filings are from. */
+  const when = before && past.approximate ? before.updated : day;
 
   if (rows.length === 0) {
     parts.push(now.band === "other" ? "No lab has filed a reading of it for disease." : "No lab has filed a reading of it.");
@@ -460,7 +463,6 @@ function reasonsCard(facts: Partial<Facts>, rows: LabRow[], day: string, edit: E
     );
   } else {
     const then = rows.filter((row) => row.before).length;
-    const when = past.approximate ? before.updated : day;
     const changes: string[] = [];
     if (joined.length > 0) changes.push(`${number(joined.length)} joined`);
     if (moved.length > 0) changes.push(`${number(moved.length)} changed ${moved.length === 1 ? "its" : "their"} reading`);
@@ -490,7 +492,7 @@ function reasonsCard(facts: Partial<Facts>, rows: LabRow[], day: string, edit: E
     const met = review.met.map(readRule).filter((rule): rule is Rule => rule !== null);
     if (met.length > 0) panels.push({ kind: "rules", review, rules: met });
   }
-  if (rows.length > 0) panels.push({ kind: "labs", rows, before, after: now, day });
+  if (rows.length > 0) panels.push({ kind: "labs", rows, before, after: now, day: when });
   const steps = before
     ? [
         joined.length > 0 ? `${count(joined.length, "lab")} joined` : "",

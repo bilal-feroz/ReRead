@@ -38,14 +38,13 @@ export async function versionOn(
       spread(open, PROBES).map(async (version) => [version, await fetchVersion(version).catch(() => null)] as const),
     );
     for (const [version, answer] of answers) {
-      if (!answer) {
-        missing.add(version);
-        continue;
-      }
-      known.set(version, answer);
-      if (answer.updated <= day) below = Math.max(below, version);
-      else above = Math.min(above, version);
+      if (answer) known.set(version, answer);
+      else missing.add(version);
     }
+    // One that came out after the day settles it for all later ones. When a lab withdraws,
+    // a version can carry an earlier date than the one before it, so this is settled first.
+    above = Math.min(record.version, ...numbersOf(known, (updated) => updated > day));
+    below = Math.max(0, ...numbersOf(known, (updated, version) => updated <= day && version < above));
   }
 
   const read = [...known.values()].map(({ version, updated }) => ({ version, updated })).sort((a, b) => a.version - b.version);
@@ -54,6 +53,10 @@ export async function versionOn(
   const best = known.get(below) ?? known.get(above);
   if (best) return { snapshot: snapshotOf(best), approximate: !certain || below === 0, read };
   return { snapshot: null, approximate: true, read };
+}
+
+function numbersOf(known: ReadonlyMap<number, VariantRecord>, wanted: (updated: string, version: number) => boolean): number[] {
+  return [...known.values()].filter(({ updated, version }) => wanted(updated, version)).map(({ version }) => version);
 }
 
 /** Up to `count` items, evenly spaced and never the same one twice. */

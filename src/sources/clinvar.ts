@@ -42,6 +42,7 @@ export interface VariantRecord {
   id: string;
   accession: string;
   version: number;
+  /** The day this version came out. */
   updated: string;
   created: string;
   name: string;
@@ -208,6 +209,21 @@ function spanOf(location: Node): VariantRecord["span"] {
   return null;
 }
 
+/**
+ * Many old versions were dated anew, some in 2021 and more in March 2022, so one
+ * from 2019 can say 2022. This is the last day on which that was seen to happen.
+ */
+const LAST_REDATED = "2022-03-18";
+
+/**
+ * The day a version came out. The filings inside kept their own dates when the
+ * versions were dated anew, so the newest of them dates a version from before.
+ */
+function cameOut(archive: Node): string {
+  const stamped = day(archive.DateLastUpdated) ?? "";
+  return stamped > LAST_REDATED ? stamped : (day(archive.MostRecentSubmission) ?? stamped);
+}
+
 function recordFrom(archive: Node): VariantRecord {
   const record = node(archive.ClassifiedRecord ?? archive.IncludedRecord ?? archive.InterpretedRecord);
   const allele = node(record.SimpleAllele ?? node(record.Haplotype).SimpleAllele);
@@ -258,7 +274,7 @@ function recordFrom(archive: Node): VariantRecord {
     id: String(archive.VariationID),
     accession: String(archive.Accession ?? ""),
     version: Number(archive.Version ?? 0),
-    updated: day(archive.DateLastUpdated) ?? "",
+    updated: cameOut(archive),
     created: day(archive.DateCreated) ?? "",
     name,
     type: text(archive.VariationType) ?? text(allele.VariantType) ?? "",

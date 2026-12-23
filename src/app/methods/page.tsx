@@ -140,6 +140,11 @@ const SECTIONS: readonly { id: string; title: string; body: ReactNode }[] = [
           early versions of busy records. Then the nearest one it can serve is used, and the page says so.
         </p>
         <p>
+          Many old versions carry a date that was put on them later: one from 2019 can say 2022. In the records we looked at,
+          this stops after 18 March 2022. The filings inside kept their own dates, so ReRead places versions up to that day by
+          their newest filing. A filing that was withdrawn around the day of the report can then be missed.
+        </p>
+        <p>
           Without a date, ReRead compares today with the last day on which ClinVar stood on another side, or with three years
           ago if it never did.
         </p>

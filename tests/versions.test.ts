@@ -53,6 +53,15 @@ describe("finding the version of a day", () => {
     expect(await versionOn(now as never, "2018-03-30", fetch)).toMatchObject({ snapshot: null, approximate: true });
   });
 
+  it("is not misled by a version that carries an earlier date than the one before it", async () => {
+    // A lab filed for version 3 and withdrew again, so version 4 is dated by an older filing.
+    const dates = ["2019-01-10", "2020-01-10", "2021-02-10", "2020-01-10", "2021-08-10", "2022-06-10"];
+    const make = (version: number) => ({ version, updated: dates[version - 1], submissions: [], pmids: [] }) as unknown as VariantRecord;
+    const now = { ...make(6), created: "2019-01-10", snapshot: make(6) };
+    const found = await versionOn(now as never, "2020-12-31", async (version) => make(version));
+    expect([found.snapshot!.version, found.approximate]).toEqual([2, false]);
+  });
+
   it("spreads its first look evenly", () => {
     expect(spread([1, 2, 3], 5)).toEqual([1, 2, 3]);
     const picked = spread(Array.from({ length: 50 }, (_, i) => i), 5);

@@ -112,7 +112,7 @@ The letters and exons of 157 genes come with the app. For every other gene they 
 
 ### Going back to the day of the report
 
-A ClinVar record keeps a list of its own former readings, each with the last day it was in place. Laid end to end they give the reading on any day since the record was made, from a single request. The labs' notes from that day sit in old versions of the record, so ReRead searches for the version that was live then and opens it.
+A ClinVar record keeps a list of its own former readings, each with the last day it was in place. Laid end to end they give the reading on any day since the record was made, from a single request. The labs' notes from that day sit in old versions of the record, so ReRead searches for the version that was live then and opens it. Many old versions carry a date that was put on them later: one from 2019 can say 2022. In the records we looked at, this stops after 18 March 2022. The filings inside kept their own dates, so versions up to that day are placed by their newest filing.
 
 If the date of the report is not known, ReRead compares today with the last day on which ClinVar stood on another side, or with three years ago if it never did. The timeline then says "Compared with" instead of "Your report".
 
@@ -148,7 +148,7 @@ npm run dev
 
 Then open http://localhost:3000. The examples on the start page are saved copies of readings made on 22 December 2026, labelled as such, and work even when a database is down. Everything else is read live and takes 10 to 40 seconds; the answer itself is there after the first few.
 
-`npm run check` runs the types, the linter and 357 tests. `npm run build` and `npm start` serve the finished site.
+`npm run check` runs the types, the linter and 375 tests. `npm run build` and `npm start` serve the finished site.
 
 Two things are optional. Their settings go into `.env.local`, a copy of `.env.example`:
 
